@@ -1,0 +1,457 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Barcode-Scanner hinzufügen",
+        "description": "Jeder Scanner schreibt auf eine To-do-Liste. Für einen zweiten Scanner einfach einen zweiten Eintrag anlegen.",
+        "data": {
+          "name": "Name",
+          "input": "Eingabe",
+          "todo_entity": "To-do-Liste",
+          "device_filter": "Scanner-Gerät",
+          "sources": "Produktdatenbanken",
+          "duplicate_window": "Wiederholte Scans ignorieren für",
+          "skip_if_on_list": "Überspringen, wenn schon auf der Liste",
+          "include_brand": "Marke vor den Namen setzen",
+          "unknown_mode": "Unbekannte Produkte",
+          "ai_task_entity": "KI-Kategorisierung (optional)"
+        },
+        "data_description": {
+          "input": "Keyboard Remote liest einen USB-/Bluetooth-Scanner. Manuell nimmt nur Barcodes aus der Aktion scan2list.scan an (gut zum Testen).",
+          "device_filter": "Teil des Gerätenamens oder -pfads aus Keyboard Remote, z. B. „Netum“ oder „/dev/input/by-id/usb-…“. Leer lassen, um jedes Keyboard-Remote-Gerät zu nutzen.",
+          "duplicate_window": "Derselbe Barcode wird innerhalb dieser Zeit nur einmal verarbeitet. 0 schaltet den Schutz ab. Gilt nicht beim Einlagern.",
+          "skip_if_on_list": "Keinen Eintrag hinzufügen, der auf der Liste schon offen ist.",
+          "ai_task_entity": "Nur für nicht zugeordnete Produkte. Produktname und Marke werden an den gewählten HA-KI-Dienst übergeben; Cloud-Dienste können Kosten verursachen. Leer lassen zum Deaktivieren."
+        },
+        "sections": {
+          "feedback": {
+            "name": "Benachrichtigung und Ton",
+            "description": "Meldungen bei unbekannten Produkten und ein Bestätigungston.",
+            "data": {
+              "notify_targets": "Benachrichtigen",
+              "persistent_notification": "Benachrichtigung in Home Assistant anzeigen",
+              "media_player": "Lautsprecher für den Bestätigungston",
+              "sound_ok": "Ton: OK",
+              "sound_unknown": "Ton: unbekanntes Produkt",
+              "sound_error": "Ton: Fehler"
+            },
+            "data_description": {
+              "notify_targets": "Notify-Dienste für unbekannte Produkte, z. B. notify.mobile_app_handy.",
+              "media_player": "Beliebiger Mediaplayer, z. B. ein Smart Speaker. Leer = kein Ton.",
+              "sound_ok": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
+              "sound_unknown": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
+              "sound_error": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton."
+            }
+          },
+          "pantry": {
+            "name": "Vorrat",
+            "description": "Bestand führen: Ein Scan verbraucht ein Produkt, im Modus Einlagern kommt es in den Vorrat.",
+            "data": {
+              "pantry_enabled": "Bestand führen",
+              "complete_on_restock": "Beim Einlagern auf der Liste abhaken",
+              "default_min_stock": "Standard-Mindestbestand",
+              "require_mode": "Sicherheitsmodus (Barcode zur Aktivierung nötig)",
+              "mode_timeout": "Inaktivitätslimit",
+              "scanner_storage": "Standard-Lagerort dieses Scanners"
+            },
+            "data_description": {
+              "complete_on_restock": "Wenn du ein Produkt einlagerst, wird es auf der To-do-Liste als erledigt markiert.",
+              "default_min_stock": "Fällt der Bestand darunter, kommt das Produkt auf die Liste. Pro Produkt über scan2list.set_stock einstellbar.",
+              "require_mode": "Startet gesperrt. Nach Inaktivität erneut per Steuerungsbarcode freischalten. Aus: Verbrauch ist der Standard.",
+              "mode_timeout": "Minuten seit dem letzten Scan bis zum Rückwechsel.",
+              "scanner_storage": "Wohin eingelagerte Produkte dieses Scanners kommen (z. B. Scanner am Gefrierer). Leer = Schätzung nach Kategorie."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_sources": "Bitte mindestens eine Produktdatenbank wählen."
+    },
+    "abort": {
+      "already_configured": "Dieser Scanner schreibt schon auf diese Liste."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Scanner-Optionen",
+        "data": {
+          "todo_entity": "To-do-Liste",
+          "device_filter": "Scanner-Gerät",
+          "sources": "Produktdatenbanken",
+          "duplicate_window": "Wiederholte Scans ignorieren für",
+          "skip_if_on_list": "Überspringen, wenn schon auf der Liste",
+          "include_brand": "Marke vor den Namen setzen",
+          "unknown_mode": "Unbekannte Produkte",
+          "ai_task_entity": "KI-Kategorisierung (optional)"
+        },
+        "data_description": {
+          "device_filter": "Teil des Gerätenamens oder -pfads aus Keyboard Remote, z. B. „Netum“ oder „/dev/input/by-id/usb-…“. Leer lassen, um jedes Keyboard-Remote-Gerät zu nutzen.",
+          "duplicate_window": "Derselbe Barcode wird innerhalb dieser Zeit nur einmal verarbeitet. 0 schaltet den Schutz ab. Gilt nicht beim Einlagern.",
+          "skip_if_on_list": "Keinen Eintrag hinzufügen, der auf der Liste schon offen ist.",
+          "ai_task_entity": "Nur für nicht zugeordnete Produkte. Produktname und Marke werden an den gewählten HA-KI-Dienst übergeben; Cloud-Dienste können Kosten verursachen. Leer lassen zum Deaktivieren."
+        },
+        "sections": {
+          "feedback": {
+            "name": "Benachrichtigung und Ton",
+            "description": "Meldungen bei unbekannten Produkten und ein Bestätigungston.",
+            "data": {
+              "notify_targets": "Benachrichtigen",
+              "persistent_notification": "Benachrichtigung in Home Assistant anzeigen",
+              "media_player": "Lautsprecher für den Bestätigungston",
+              "sound_ok": "Ton: OK",
+              "sound_unknown": "Ton: unbekanntes Produkt",
+              "sound_error": "Ton: Fehler"
+            },
+            "data_description": {
+              "notify_targets": "Notify-Dienste für unbekannte Produkte, z. B. notify.mobile_app_handy.",
+              "media_player": "Beliebiger Mediaplayer, z. B. ein Smart Speaker. Leer = kein Ton.",
+              "sound_ok": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
+              "sound_unknown": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
+              "sound_error": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton."
+            }
+          },
+          "pantry": {
+            "name": "Vorrat",
+            "description": "Bestand führen: Ein Scan verbraucht ein Produkt, im Modus Einlagern kommt es in den Vorrat.",
+            "data": {
+              "pantry_enabled": "Bestand führen",
+              "complete_on_restock": "Beim Einlagern auf der Liste abhaken",
+              "default_min_stock": "Standard-Mindestbestand",
+              "require_mode": "Sicherheitsmodus (Barcode zur Aktivierung nötig)",
+              "mode_timeout": "Inaktivitätslimit",
+              "scanner_storage": "Standard-Lagerort dieses Scanners"
+            },
+            "data_description": {
+              "complete_on_restock": "Wenn du ein Produkt einlagerst, wird es auf der To-do-Liste als erledigt markiert.",
+              "default_min_stock": "Fällt der Bestand darunter, kommt das Produkt auf die Liste. Pro Produkt über scan2list.set_stock einstellbar.",
+              "require_mode": "Startet gesperrt. Nach Inaktivität erneut per Steuerungsbarcode freischalten. Aus: Verbrauch ist der Standard.",
+              "mode_timeout": "Minuten seit dem letzten Scan bis zum Rückwechsel.",
+              "scanner_storage": "Wohin eingelagerte Produkte dieses Scanners kommen (z. B. Scanner am Gefrierer). Leer = Schätzung nach Kategorie."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_sources": "Bitte mindestens eine Produktdatenbank wählen."
+    }
+  },
+  "selector": {
+    "input": {
+      "options": {
+        "keyboard_remote": "Keyboard Remote (USB-/Bluetooth-Scanner)",
+        "manual": "Manuell / nur per Aktion"
+      }
+    },
+    "sources": {
+      "options": {
+        "openfoodfacts": "Open Food Facts",
+        "openbeautyfacts": "Open Beauty Facts",
+        "openpetfoodfacts": "Open Pet Food Facts",
+        "openproductsfacts": "Open Products Facts"
+      }
+    },
+    "unknown_mode": {
+      "options": {
+        "add_placeholder": "Als „Unbekanntes Produkt 1234…“ hinzufügen",
+        "ignore": "Nicht hinzufügen"
+      }
+    },
+    "mode": {
+      "options": {
+        "consume": "Verbrauchen",
+        "restock": "Einlagern"
+      }
+    },
+    "category": {
+      "options": {
+        "dairy": "Milch & Käse",
+        "meat_fish": "Fleisch & Fisch",
+        "fruit_veg": "Obst & Gemüse",
+        "bakery": "Backwaren",
+        "drinks": "Getränke",
+        "snacks_sweets": "Snacks & Süßes",
+        "frozen": "Tiefkühl",
+        "pantry": "Vorrat & Konserven",
+        "household": "Haushalt",
+        "drugstore": "Drogerie",
+        "pet": "Tier",
+        "other": "Sonstiges"
+      }
+    },
+    "storage": {
+      "options": {
+        "fridge": "Kühlschrank",
+        "pantry": "Vorrat",
+        "freezer": "Gefrierer"
+      }
+    },
+    "report_what": {
+      "options": {
+        "summary": "Überblick",
+        "low": "Bald leer",
+        "expiring": "Bald ablaufen",
+        "fridge": "Kühlschrank",
+        "pantry": "Vorrat",
+        "freezer": "Gefrierer",
+        "product": "Ein Produkt"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_scan": {
+        "name": "Letzter Scan",
+        "state_attributes": {
+          "result": {
+            "state": {
+              "added": "Hinzugefügt",
+              "duplicate": "Doppelscan",
+              "already_on_list": "Schon auf der Liste",
+              "unknown_ignored": "Unbekannt, ignoriert",
+              "not_a_product": "Kein Produktbarcode, ignoriert",
+              "error": "Fehler",
+              "in_stock": "Noch im Vorrat",
+              "restocked": "Eingelagert",
+              "mode_changed": "Modus gewechselt",
+              "mode_locked": "Scanner gesperrt"
+            }
+          },
+          "mode": {
+            "state": {
+              "consume": "Verbrauchen",
+              "restock": "Einlagern",
+              "locked": "Gesperrt"
+            }
+          }
+        }
+      },
+      "pantry": {
+        "name": "Vorrat"
+      },
+      "expiring": {
+        "name": "Bald abgelaufen (Schätzung)"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Scan-Modus",
+        "state": {
+          "consume": "Verbrauchen",
+          "restock": "Einlagern",
+          "locked": "Gesperrt"
+        }
+      }
+    },
+    "number": {
+      "quantity": {
+        "name": "Menge nächster Scan"
+      }
+    }
+  },
+  "services": {
+    "scan": {
+      "name": "Barcode scannen",
+      "description": "Verarbeitet einen Barcode, als wäre er gescannt worden (zum Testen oder für andere Eingaben).",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC oder anderer Barcode."
+        },
+        "config_entry_id": {
+          "name": "Scanner",
+          "description": "Welche Liste verwendet wird. Standard: der erste Scanner."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "Verbrauchen oder Einlagern. Standard: aktueller Modus des Scanners."
+        }
+      }
+    },
+    "set_product": {
+      "name": "Produkt festlegen",
+      "description": "Ordnet einem Barcode von Hand einen Produktnamen zu. Hat Vorrang vor den Online-Datenbanken.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC oder anderer Barcode."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Text, der auf die Liste kommt."
+        },
+        "brand": {
+          "name": "Marke",
+          "description": "Optionale Marke."
+        },
+        "category": {
+          "name": "Kategorie",
+          "description": "Kategorie des Produkts."
+        },
+        "location": {
+          "name": "Ort",
+          "description": "Wo das Produkt liegt, z. B. Keller."
+        },
+        "category_rule": {
+          "name": "Lernregel",
+          "description": "Optionales Wort oder Phrase aus dem Produktnamen, mit gewählter Kategorie. Leer entfernt die Regel."
+        },
+        "shelf_days": {
+          "name": "Haltbarkeit (Tage)",
+          "description": "Eigene Haltbarkeit in Tagen für dieses Produkt, 0 = Schätzung verwenden."
+        }
+      }
+    },
+    "delete_product": {
+      "name": "Produkt löschen",
+      "description": "Entfernt einen Barcode aus der lokalen Produktdatenbank.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC oder anderer Barcode."
+        }
+      }
+    },
+    "set_stock": {
+      "name": "Bestand setzen",
+      "description": "Legt fest, wie viele Stück im Vorrat sind und ab wann das Produkt auf die Liste kommt.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC oder anderer Barcode."
+        },
+        "stock": {
+          "name": "Bestand",
+          "description": "Anzahl im Vorrat."
+        },
+        "min_stock": {
+          "name": "Mindestbestand",
+          "description": "Darunter kommt das Produkt auf die Liste."
+        }
+      }
+    },
+    "export_products": {
+      "name": "Produkte exportieren",
+      "description": "Speichert die Produktdatenbank als Datei im Config-Ordner (.json oder .csv).",
+      "fields": {
+        "path": {
+          "name": "Datei",
+          "description": "Dateiname im Config-Ordner, z. B. scan2list_products.json oder produkte.csv."
+        }
+      }
+    },
+    "import_products": {
+      "name": "Produkte importieren",
+      "description": "Lädt Produkte aus einer .json- oder .csv-Datei im Config-Ordner.",
+      "fields": {
+        "path": {
+          "name": "Datei",
+          "description": "Dateiname im Config-Ordner, z. B. scan2list_products.json oder produkte.csv."
+        },
+        "replace": {
+          "name": "Ersetzen",
+          "description": "Vorher die aktuelle Datenbank löschen, statt zusammenzuführen."
+        }
+      }
+    },
+    "add_barcode": {
+      "name": "Barcode hinzufügen",
+      "description": "Ordnet einen weiteren Barcode einem bekannten Produkt zu (z. B. andere Verpackung).",
+      "fields": {
+        "barcode": {
+          "name": "Neuer Barcode",
+          "description": "Neuer Barcode"
+        },
+        "product": {
+          "name": "Barcode",
+          "description": "Barcode des vorhandenen Produkts."
+        }
+      }
+    },
+    "remove_barcode": {
+      "name": "Barcode entfernen",
+      "description": "Entfernt einen zusätzlichen Barcode wieder.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "Zusätzlicher Barcode."
+        }
+      }
+    },
+    "set_storage": {
+      "name": "Lagerort setzen",
+      "description": "Legt fest, wo ein Produkt lagert. Beim Wechsel (z. B. eingefroren) startet die Haltbarkeits-Schätzung neu.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC."
+        },
+        "storage": {
+          "name": "Lagerort",
+          "description": "Lagerort"
+        }
+      }
+    },
+    "pantry_report": {
+      "name": "Vorrat ansagen",
+      "description": "Erzeugt eine kurze, vorlesbare Zusammenfassung des Vorrats und sagt sie auf Wunsch auf einem Echo an. Die Antwort enthält den Text.",
+      "fields": {
+        "what": {
+          "name": "Was",
+          "description": "Was gesagt werden soll."
+        },
+        "product": {
+          "name": "Produkt",
+          "description": "Nur für „Ein Produkt“: Teil des Namens."
+        },
+        "max_items": {
+          "name": "Maximale Einträge",
+          "description": "So viele Produkte werden höchstens genannt, damit es nicht endlos wird."
+        },
+        "speak_entity": {
+          "name": "Echo zum Ansagen",
+          "description": "Notify-Entität eines Echos (Alexa Devices), z. B. …_announce. Leer = nur Text zurückgeben."
+        }
+      }
+    },
+    "set_quantity": {
+      "name": "Menge für nächsten Scan",
+      "description": "Zählt nur den nächsten Scan mit dieser Menge (z. B. 6 Flaschen) und springt danach auf 1 zurück, auch nach zwei Minuten.",
+      "fields": {
+        "quantity": {
+          "name": "Menge",
+          "description": "Anzahl für den nächsten Scan, 1 bis 99."
+        },
+        "entry_id": {
+          "name": "Scanner",
+          "description": "Optional: nur dieser Scanner (Eintrags-ID). Leer = alle Scanner."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_scanner": {
+      "message": "Es ist kein Scan2List-Scanner eingerichtet."
+    },
+    "unknown_barcode": {
+      "message": "Barcode {barcode} ist nicht in der Produktdatenbank."
+    },
+    "path_not_allowed": {
+      "message": "{path} liegt außerhalb des Config-Ordners und nicht in allowlist_external_dirs."
+    },
+    "import_failed": {
+      "message": "{path} konnte nicht gelesen werden: {error}"
+    },
+    "stock_missing": {
+      "message": "Bitte Bestand, Mindestbestand oder beides angeben."
+    },
+    "not_an_alias": {
+      "message": "Barcode {barcode} ist kein zusätzlicher Barcode."
+    },
+    "invalid_category_rule": {
+      "message": "Lernregel benötigt eine gültige Kategorie und ein Wort oder eine Phrase aus dem Produktnamen (keine reine Marke)."
+    }
+  }
+}

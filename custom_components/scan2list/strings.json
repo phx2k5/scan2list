@@ -1,0 +1,457 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a barcode scanner",
+        "description": "Each scanner puts what it scans on one to-do list. Add a second scanner as a second entry.",
+        "data": {
+          "name": "Name",
+          "input": "Input",
+          "todo_entity": "To-do list",
+          "device_filter": "Scanner device",
+          "sources": "Product databases",
+          "duplicate_window": "Ignore repeated scans for",
+          "skip_if_on_list": "Skip if already on the list",
+          "include_brand": "Put the brand in front of the name",
+          "unknown_mode": "Unknown products",
+          "ai_task_entity": "AI categorization (optional)"
+        },
+        "data_description": {
+          "input": "Keyboard Remote reads a USB/Bluetooth scanner. Manual only takes barcodes from the scan2list.scan action (good for testing).",
+          "device_filter": "Part of the device name or path from Keyboard Remote, e.g. 'Netum' or '/dev/input/by-id/usb-…'. Leave empty to accept every Keyboard Remote device.",
+          "duplicate_window": "The same barcode scanned again within this time is ignored. 0 turns it off. Not used when restocking.",
+          "skip_if_on_list": "Don't add an item that is already open on the list.",
+          "ai_task_entity": "Only for uncategorized products. Product name and brand are sent to the selected HA AI provider; cloud providers may charge. Leave empty to disable."
+        },
+        "sections": {
+          "feedback": {
+            "name": "Notifications and sound",
+            "description": "Messages for unknown products and a confirmation sound.",
+            "data": {
+              "notify_targets": "Notify",
+              "persistent_notification": "Show a notification in Home Assistant",
+              "media_player": "Speaker for the confirmation sound",
+              "sound_ok": "Sound: OK",
+              "sound_unknown": "Sound: unknown product",
+              "sound_error": "Sound: error"
+            },
+            "data_description": {
+              "notify_targets": "Notify services for unknown products, e.g. notify.mobile_app_phone.",
+              "media_player": "Any media player, e.g. a smart speaker. Empty = no sound.",
+              "sound_ok": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
+              "sound_unknown": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
+              "sound_error": "Optional URL or media-source:// of your own sound. Empty = built-in sound."
+            }
+          },
+          "pantry": {
+            "name": "Pantry",
+            "description": "Keep stock: scanning uses a product up, in restock mode it is added to the pantry.",
+            "data": {
+              "pantry_enabled": "Track stock",
+              "complete_on_restock": "Tick off the list when restocking",
+              "default_min_stock": "Default minimum stock",
+              "require_mode": "Safety mode (activation barcode required)",
+              "mode_timeout": "Inactivity timeout",
+              "scanner_storage": "Default storage of this scanner"
+            },
+            "data_description": {
+              "complete_on_restock": "When you put a product into the pantry, mark it done on the to-do list.",
+              "default_min_stock": "When the stock falls below this, the product goes on the list. Can be set per product with scan2list.set_stock.",
+              "require_mode": "Starts locked. Scan a control barcode to activate again after inactivity. Off: consumption is the default.",
+              "mode_timeout": "Minutes since the last scan before returning to the default mode.",
+              "scanner_storage": "Where products restocked with this scanner go (e.g. a freezer scanner). Empty = guess from category."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_sources": "Pick at least one product database."
+    },
+    "abort": {
+      "already_configured": "This scanner already feeds this list."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Scanner options",
+        "data": {
+          "todo_entity": "To-do list",
+          "device_filter": "Scanner device",
+          "sources": "Product databases",
+          "duplicate_window": "Ignore repeated scans for",
+          "skip_if_on_list": "Skip if already on the list",
+          "include_brand": "Put the brand in front of the name",
+          "unknown_mode": "Unknown products",
+          "ai_task_entity": "AI categorization (optional)"
+        },
+        "data_description": {
+          "device_filter": "Part of the device name or path from Keyboard Remote, e.g. 'Netum' or '/dev/input/by-id/usb-…'. Leave empty to accept every Keyboard Remote device.",
+          "duplicate_window": "The same barcode scanned again within this time is ignored. 0 turns it off. Not used when restocking.",
+          "skip_if_on_list": "Don't add an item that is already open on the list.",
+          "ai_task_entity": "Only for uncategorized products. Product name and brand are sent to the selected HA AI provider; cloud providers may charge. Leave empty to disable."
+        },
+        "sections": {
+          "feedback": {
+            "name": "Notifications and sound",
+            "description": "Messages for unknown products and a confirmation sound.",
+            "data": {
+              "notify_targets": "Notify",
+              "persistent_notification": "Show a notification in Home Assistant",
+              "media_player": "Speaker for the confirmation sound",
+              "sound_ok": "Sound: OK",
+              "sound_unknown": "Sound: unknown product",
+              "sound_error": "Sound: error"
+            },
+            "data_description": {
+              "notify_targets": "Notify services for unknown products, e.g. notify.mobile_app_phone.",
+              "media_player": "Any media player, e.g. a smart speaker. Empty = no sound.",
+              "sound_ok": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
+              "sound_unknown": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
+              "sound_error": "Optional URL or media-source:// of your own sound. Empty = built-in sound."
+            }
+          },
+          "pantry": {
+            "name": "Pantry",
+            "description": "Keep stock: scanning uses a product up, in restock mode it is added to the pantry.",
+            "data": {
+              "pantry_enabled": "Track stock",
+              "complete_on_restock": "Tick off the list when restocking",
+              "default_min_stock": "Default minimum stock",
+              "require_mode": "Safety mode (activation barcode required)",
+              "mode_timeout": "Inactivity timeout",
+              "scanner_storage": "Default storage of this scanner"
+            },
+            "data_description": {
+              "complete_on_restock": "When you put a product into the pantry, mark it done on the to-do list.",
+              "default_min_stock": "When the stock falls below this, the product goes on the list. Can be set per product with scan2list.set_stock.",
+              "require_mode": "Starts locked. Scan a control barcode to activate again after inactivity. Off: consumption is the default.",
+              "mode_timeout": "Minutes since the last scan before returning to the default mode.",
+              "scanner_storage": "Where products restocked with this scanner go (e.g. a freezer scanner). Empty = guess from category."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_sources": "Pick at least one product database."
+    }
+  },
+  "selector": {
+    "input": {
+      "options": {
+        "keyboard_remote": "Keyboard Remote (USB/Bluetooth scanner)",
+        "manual": "Manual / action only"
+      }
+    },
+    "sources": {
+      "options": {
+        "openfoodfacts": "Open Food Facts",
+        "openbeautyfacts": "Open Beauty Facts",
+        "openpetfoodfacts": "Open Pet Food Facts",
+        "openproductsfacts": "Open Products Facts"
+      }
+    },
+    "unknown_mode": {
+      "options": {
+        "add_placeholder": "Add it as \"Unknown product 1234…\"",
+        "ignore": "Don't add it"
+      }
+    },
+    "mode": {
+      "options": {
+        "consume": "Use up",
+        "restock": "Restock"
+      }
+    },
+    "category": {
+      "options": {
+        "dairy": "Dairy & cheese",
+        "meat_fish": "Meat & fish",
+        "fruit_veg": "Fruit & vegetables",
+        "bakery": "Bakery",
+        "drinks": "Drinks",
+        "snacks_sweets": "Snacks & sweets",
+        "frozen": "Frozen",
+        "pantry": "Pantry & cans",
+        "household": "Household",
+        "drugstore": "Drugstore",
+        "pet": "Pets",
+        "other": "Other"
+      }
+    },
+    "storage": {
+      "options": {
+        "fridge": "Fridge",
+        "pantry": "Pantry",
+        "freezer": "Freezer"
+      }
+    },
+    "report_what": {
+      "options": {
+        "summary": "Overview",
+        "low": "Running low",
+        "expiring": "Expiring soon",
+        "fridge": "Fridge",
+        "pantry": "Pantry",
+        "freezer": "Freezer",
+        "product": "One product"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_scan": {
+        "name": "Last scan",
+        "state_attributes": {
+          "result": {
+            "state": {
+              "added": "Added",
+              "duplicate": "Duplicate scan",
+              "already_on_list": "Already on list",
+              "unknown_ignored": "Unknown, ignored",
+              "not_a_product": "Not a product barcode, ignored",
+              "error": "Error",
+              "in_stock": "Still in stock",
+              "restocked": "Restocked",
+              "mode_changed": "Mode changed",
+              "mode_locked": "Scanner locked"
+            }
+          },
+          "mode": {
+            "state": {
+              "consume": "Use up",
+              "restock": "Restock",
+              "locked": "Locked"
+            }
+          }
+        }
+      },
+      "pantry": {
+        "name": "Pantry"
+      },
+      "expiring": {
+        "name": "Expiring soon (estimate)"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Scan mode",
+        "state": {
+          "consume": "Use up",
+          "restock": "Restock",
+          "locked": "Locked"
+        }
+      }
+    },
+    "number": {
+      "quantity": {
+        "name": "Next scan quantity"
+      }
+    }
+  },
+  "services": {
+    "scan": {
+      "name": "Scan barcode",
+      "description": "Process a barcode as if it was scanned (for testing or other inputs).",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC or other barcode."
+        },
+        "config_entry_id": {
+          "name": "Scanner",
+          "description": "Which scanner's list to use. Default: the first one."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Use up or restock. Default: the scanner's current mode."
+        }
+      }
+    },
+    "set_product": {
+      "name": "Set product",
+      "description": "Map a barcode to a product name by hand. Wins over the online databases.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC or other barcode."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Text that goes on the list."
+        },
+        "brand": {
+          "name": "Brand",
+          "description": "Optional brand."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Category of the product."
+        },
+        "location": {
+          "name": "Location",
+          "description": "Where the product is kept, e.g. cellar."
+        },
+        "category_rule": {
+          "name": "Learning rule",
+          "description": "Optional word or phrase from the product name, with a selected category. Empty removes the rule."
+        },
+        "shelf_days": {
+          "name": "Shelf life (days)",
+          "description": "Own shelf life in days for this product, 0 = use the estimate."
+        }
+      }
+    },
+    "delete_product": {
+      "name": "Delete product",
+      "description": "Remove a barcode from the local product database.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC or other barcode."
+        }
+      }
+    },
+    "set_stock": {
+      "name": "Set stock",
+      "description": "Set how many of a product are in the pantry, and the minimum before it goes on the list.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC or other barcode."
+        },
+        "stock": {
+          "name": "Stock",
+          "description": "Number in the pantry."
+        },
+        "min_stock": {
+          "name": "Minimum stock",
+          "description": "Below this, the product goes on the list."
+        }
+      }
+    },
+    "export_products": {
+      "name": "Export products",
+      "description": "Save the product database to a file in the config folder (.json or .csv).",
+      "fields": {
+        "path": {
+          "name": "File",
+          "description": "File name in the config folder, e.g. scan2list_products.json or products.csv."
+        }
+      }
+    },
+    "import_products": {
+      "name": "Import products",
+      "description": "Load products from a .json or .csv file in the config folder.",
+      "fields": {
+        "path": {
+          "name": "File",
+          "description": "File name in the config folder, e.g. scan2list_products.json or products.csv."
+        },
+        "replace": {
+          "name": "Replace",
+          "description": "Delete the current database first instead of merging."
+        }
+      }
+    },
+    "add_barcode": {
+      "name": "Add barcode",
+      "description": "Link another barcode to a known product (e.g. different packaging).",
+      "fields": {
+        "barcode": {
+          "name": "New barcode",
+          "description": "New barcode"
+        },
+        "product": {
+          "name": "Barcode",
+          "description": "Barcode of the existing product."
+        }
+      }
+    },
+    "remove_barcode": {
+      "name": "Remove barcode",
+      "description": "Remove an additional barcode again.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "Additional barcode."
+        }
+      }
+    },
+    "set_storage": {
+      "name": "Set storage",
+      "description": "Sets where a product is kept. Changing it (e.g. frozen) restarts the shelf-life estimate.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC."
+        },
+        "storage": {
+          "name": "Storage",
+          "description": "Storage"
+        }
+      }
+    },
+    "pantry_report": {
+      "name": "Announce pantry",
+      "description": "Builds a short speakable pantry summary and optionally announces it on an Echo. The response contains the text.",
+      "fields": {
+        "what": {
+          "name": "What",
+          "description": "What to say."
+        },
+        "product": {
+          "name": "Product",
+          "description": "Only for 'One product': part of the name."
+        },
+        "max_items": {
+          "name": "Maximum items",
+          "description": "At most this many products are named, so it stays short."
+        },
+        "speak_entity": {
+          "name": "Echo to announce on",
+          "description": "Notify entity of an Echo (Alexa Devices), e.g. …_announce. Empty = only return the text."
+        }
+      }
+    },
+    "set_quantity": {
+      "name": "Quantity for next scan",
+      "description": "Counts only the next scan with this quantity (e.g. 6 bottles) and returns to 1 afterwards, also after two minutes.",
+      "fields": {
+        "quantity": {
+          "name": "Quantity",
+          "description": "Number for the next scan, 1 to 99."
+        },
+        "entry_id": {
+          "name": "Scanner",
+          "description": "Optional: only this scanner (entry ID). Empty = all scanners."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_scanner": {
+      "message": "No Scan2List scanner is set up."
+    },
+    "unknown_barcode": {
+      "message": "Barcode {barcode} is not in the product database."
+    },
+    "path_not_allowed": {
+      "message": "{path} is outside the config folder and not in allowlist_external_dirs."
+    },
+    "import_failed": {
+      "message": "Could not read {path}: {error}"
+    },
+    "stock_missing": {
+      "message": "Give a stock, a minimum stock, or both."
+    },
+    "not_an_alias": {
+      "message": "Barcode {barcode} is not an additional barcode."
+    },
+    "invalid_category_rule": {
+      "message": "Learning rule requires a valid category and a word or phrase from the product name (not just a brand)."
+    }
+  }
+}

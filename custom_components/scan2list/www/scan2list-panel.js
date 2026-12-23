@@ -1,0 +1,613 @@
+/* Scan2List sidebar panel: scan, recent scans, pantry, unknown products.
+ * Own code, MIT. Uses the scan2list-card element for the camera. */
+const TXT = {
+  de: {
+    title: "Scan2List", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
+    empty: "Noch nichts.", nameIt: "Name vergeben", save: "Speichern", track: "Bestand führen",
+    low: "knapp", aiNote: "KI-Schätzung, 10 % Puffer abgezogen", storages: { fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" }, storage: "Lagerort", frozen: "Eingefroren", inFreezer: "❄ Gefrierer", soon: "bald ablaufen (Schätzung)", soonOnly: "Bald ablaufen", daysLeft: "ca. {n} Tage übrig", overdue: "Schätzung überschritten", shelf: "Haltbarkeit in Tagen (leer = Schätzung: {n})", typical: "meist nach {n} Tagen verbraucht", min: "Min", times: "× gescannt", noPantry: "Vorratsverwaltung ist in den Scanner-Optionen ausgeschaltet.",
+    locked: "Gesperrt", codes: "Steuerungsbarcodes", print: "Drucken", download: "Herunterladen", closeCodes: "Schließen", codeHint: "Erst den Modus scannen, dann die Produkte. Sperren beendet die Buchung sofort.", safety: "Sicherheitsmodus", everyday: "Alltagsmodus", timeout: "Rückwechsel nach", remaining: "Noch", scanners: "Scanner", mode: "Modus", consume: "Verbrauchen", restock: "Einlagern", edit: "Mindestbestand",
+    products: "Produkte", search: "Suchen…", all: "Alle", lowOnly: "Knapp", editTitle: "Produkt bearbeiten",
+    rule: "Lernregel (optional, Wort/Phrase aus Produktname, keine reine Marke)",
+    name: "Name", brand: "Marke", category: "Kategorie", location: "Ort (z. B. Keller)", stock: "Bestand",
+    barcodes: "Weitere Barcodes", addBarcode: "Barcode hinzufügen", cancel: "Abbrechen", remove: "Entfernen",
+    del: "Produkt löschen", confirmDel: "Produkt wirklich löschen?", noCat: "Ohne Kategorie", tracked: "im Vorrat",
+    cats: { dairy: "Milch & Käse", meat_fish: "Fleisch & Fisch", fruit_veg: "Obst & Gemüse", bakery: "Backwaren",
+      drinks: "Getränke", snacks_sweets: "Snacks & Süßes", frozen: "Tiefkühl", pantry: "Vorrat & Konserven",
+      household: "Haushalt", drugstore: "Drogerie", pet: "Tier", other: "Sonstiges" },
+  },
+  en: {
+    title: "Scan2List", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
+    empty: "Nothing yet.", nameIt: "Give a name", save: "Save", track: "Track stock",
+    low: "low", aiNote: "AI estimate, 10 % buffer deducted", storages: { fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" }, storage: "Storage", frozen: "Frozen", inFreezer: "❄ Freezer", soon: "expires soon (estimate)", soonOnly: "Expiring", daysLeft: "about {n} days left", overdue: "Estimate exceeded", shelf: "Shelf life in days (empty = estimate: {n})", typical: "usually used up after {n} days", min: "Min", times: "× scanned", noPantry: "Pantry is turned off in the scanner options.",
+    locked: "Locked", codes: "Control barcodes", print: "Print", download: "Download", closeCodes: "Close", codeHint: "Scan the mode first, then the products. Lock stops booking immediately.", safety: "Safety mode", everyday: "Everyday mode", timeout: "Reset after", remaining: "Remaining", scanners: "Scanners", mode: "Mode", consume: "Use up", restock: "Restock", edit: "Minimum stock",
+    products: "Products", search: "Search…", all: "All", lowOnly: "Low", editTitle: "Edit product",
+    rule: "Learning rule (optional, word/phrase from product name, not just a brand)",
+    name: "Name", brand: "Brand", category: "Category", location: "Location (e.g. cellar)", stock: "Stock",
+    barcodes: "Extra barcodes", addBarcode: "Add barcode", cancel: "Cancel", remove: "Remove",
+    del: "Delete product", confirmDel: "Really delete this product?", noCat: "No category", tracked: "in pantry",
+    cats: { dairy: "Dairy & cheese", meat_fish: "Meat & fish", fruit_veg: "Fruit & vegetables", bakery: "Bakery",
+      drinks: "Drinks", snacks_sweets: "Snacks & sweets", frozen: "Frozen", pantry: "Pantry & cans",
+      household: "Household", drugstore: "Drugstore", pet: "Pets", other: "Other" },
+  },
+};
+
+class Scan2ListPanel extends HTMLElement {
+  constructor() {
+    super();
+    this._data = { products: [], default_min_stock: 1, scanners: [], categories: [] };
+    this._query = "";
+    this._filter = "all";
+    this._built = false;
+    this._view = "scan";
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) {
+      this._build();
+      this._subscribe();
+      this._load();
+    }
+    if (this._card) this._card.hass = hass;
+    if (this._shopping) this._shopping.hass = hass;
+  }
+
+  set narrow(value) {
+    this._narrow = value;
+    const menu = this.querySelector("ha-menu-button");
+    if (menu) menu.narrow = value;
+  }
+
+  set panel(value) {
+    this._panel = value;
+    this._renderVersion();
+  }
+
+  _renderVersion() {
+    const badge = this.querySelector("#frontend-version");
+    const version = this._panel?.config?.scan2list_version || this._data.frontend_version;
+    if (badge) badge.textContent = version ? `v${version}` : "";
+  }
+
+  get _t() {
+    const lang = ((this._hass && this._hass.language) || "en").split("-")[0];
+    return TXT[lang] || TXT.en;
+  }
+
+  connectedCallback() {
+    if (this._hass && !this._unsub) this._subscribe();
+    if (!this._ticker) this._ticker = setInterval(() => this._tickModes(), 1000);
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._ticker); this._ticker = null;
+    if (this._unsub) {
+      this._unsub.then((fn) => fn()).catch(() => {});
+      this._unsub = null;
+    }
+  }
+
+  async _subscribe() {
+    try {
+      this._unsub = Promise.all(["scan2list_scanned", "scan2list_mode_changed"].map(event => this._hass.connection.subscribeEvents(() => this._load(), event))).then(fns => () => fns.forEach(fn => fn()));
+    } catch (err) {
+      /* live refresh is optional */
+    }
+  }
+
+  async _load() {
+    try {
+      this._data = await this._hass.callWS({ type: "scan2list/products" });
+      this._renderLists();
+      this._renderVersion();
+      if (this._shopping) this._shopping._refresh();
+    } catch (err) {
+      this._error(err);
+    }
+  }
+
+  _error(err) {
+    const el = this.querySelector("#error");
+    if (el) el.textContent = String((err && err.message) || err);
+  }
+
+  _build() {
+    const t = this._t;
+    this.innerHTML = `
+      <style>
+        :is(scan2list-panel,scan2list-panel-v2) { display:block; min-width:0; }
+        .s2l { --s2l-tint:color-mix(in srgb,var(--primary-color) 12%,transparent); padding:14px 14px 32px; max-width:850px; margin:0 auto; box-sizing:border-box; }
+        .s2l [hidden] { display:none !important; }
+        .s2l-head { display:flex; align-items:center; gap:8px; padding:8px 14px; min-height:48px; box-sizing:border-box; background:var(--app-header-background-color,var(--card-background-color)); color:var(--app-header-text-color,var(--primary-text-color)); }
+        .s2l-head #frontend-version { font-size:11px; opacity:.72; white-space:nowrap; }
+        .s2l-head strong { font-size:20px; font-weight:650; letter-spacing:-.4px; }
+        .s2l-head ha-menu-button { --mdc-icon-button-size:40px; }
+        .s2l-head button { margin-left:auto; background:transparent; color:inherit; border:0; width:44px; height:44px; border-radius:12px; cursor:pointer; }
+        .s2l-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:5px; background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:16px; margin-bottom:16px; }
+        .s2l-nav button { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:5px; font:inherit; font-size:12px; font-weight:600; background:transparent; border:0; border-radius:11px; min-height:56px; padding:6px; color:var(--secondary-text-color); cursor:pointer; }
+        .s2l-nav button[aria-pressed=true] { color:var(--primary-color); background:var(--s2l-tint); }
+        .s2l-nav ha-icon { --mdc-icon-size:23px; }
+        .s2l section { min-width:0; }
+        .s2l .surface { border:1px solid var(--divider-color); background:var(--card-background-color); padding:16px; border-radius:20px; margin-top:14px; }
+        .s2l h2 { margin:0 0 12px; font-size:18px; font-weight:650; letter-spacing:-.2px; }
+        .s2l .row { display:flex; align-items:center; gap:10px; padding:12px 0; min-width:0; border-bottom:1px solid var(--divider-color); }
+        .s2l .row:last-child { border-bottom:0; padding-bottom:0; }
+        .s2l .row .grow { flex:1; min-width:0; }
+        .s2l .name { font-weight:600; font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
+        .s2l .sub { margin-top:3px; color:var(--secondary-text-color); font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+        .s2l .low-badge { display:inline-block; margin-top:6px; padding:3px 8px; font-size:11px; font-weight:650; border-radius:6px; background:color-mix(in srgb,var(--error-color) 12%,transparent); color:var(--error-color); }
+        .s2l .row button,.s2l dialog button,.s2l .chip { font:inherit; cursor:pointer; min-width:42px; min-height:42px; border-radius:11px; border:0; background:var(--secondary-background-color,var(--card-background-color)); color:var(--primary-text-color); padding:0 10px; }
+        .s2l .row button { flex:none; }
+        .s2l .row button:disabled { opacity:.45; }
+        .s2l .row input,.s2l .row select,.s2l #search,.s2l dialog input,.s2l dialog select { box-sizing:border-box; padding:11px 12px; font:inherit; font-size:16px; min-width:0; min-height:44px; border:1px solid var(--divider-color); border-radius:12px; color:var(--primary-text-color); background:var(--secondary-background-color,var(--card-background-color)); color-scheme:light dark; }
+        .s2l .row input { flex:1; width:0; }
+        .s2l .row select { max-width:55%; font-size:14px;}
+        .s2l .stock { min-width:24px; text-align:center; font-weight:650; font-variant-numeric:tabular-nums; }
+        .s2l .stock-actions { display:flex; gap:4px; align-items:center; flex:none; }
+        .s2l .stock-actions button { padding:0; width:36px; min-width:36px; min-height:44px; }
+        .s2l .stock-actions .edit { color:var(--primary-color); }
+        .s2l .stock-actions ha-icon { --mdc-icon-size:20px; }
+        .s2l #error { color:var(--error-color); overflow-wrap:anywhere; }
+        .s2l #error:empty { display:none; }
+        .s2l .chip { min-height:38px; min-width:0; font-size:12px; padding:0 12px; border-radius:10px; white-space:nowrap; }
+        .s2l .chip.on { background:var(--s2l-tint); color:var(--primary-color); font-weight:650; }
+        .s2l #chips { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
+        .s2l h3 { display:flex; align-items:center; gap:8px; margin:17px 0 0; font-size:13px; font-weight:650; color:var(--secondary-text-color); }
+        .s2l h3 ha-icon { --mdc-icon-size:17px; color:var(--primary-color); }
+        .s2l h3 .group-count { margin-left:auto; font-variant-numeric:tabular-nums; }
+        .s2l dialog { box-sizing:border-box; border:1px solid var(--divider-color); border-radius:22px; padding:18px; width:min(440px,calc(100vw - 24px)); max-height:88dvh; overflow:auto; background:var(--card-background-color); color:var(--primary-text-color); }
+        .s2l dialog::backdrop { background:rgba(0,0,0,.54); }
+        .s2l dialog label { display:block; margin:12px 0 5px; font-size:12px; color:var(--secondary-text-color); }
+        .s2l dialog input,.s2l dialog select { width:100%; }
+        .s2l dialog #f-save { background:var(--primary-color); color:var(--text-primary-color,#fff); font-weight:600; }
+        .s2l button:focus-visible,.s2l input:focus-visible,.s2l select:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px; }
+        .s2l .searchwrap { display:flex; position:relative; align-items:center; }
+        .s2l .searchwrap ha-icon { position:absolute; left:12px; color:var(--secondary-text-color); --mdc-icon-size:19px; pointer-events:none; }
+        .s2l #search { width:100%; padding-left:40px; }
+        @media(max-width:380px){.s2l {padding:10px 10px 28px}.s2l .surface{padding:12px}.s2l .stock-actions{gap:2px}.s2l .stock-actions button{width:32px;min-width:32px}.s2l .stock{min-width:20px}}
+      </style>
+      <div class="s2l-head"><ha-menu-button></ha-menu-button><strong>${t.title}</strong><span id="frontend-version"></span>
+        <button id="panel-refresh" type="button" aria-label="${t.refresh}" title="${t.refresh}"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
+      <main class="s2l">
+        <nav class="s2l-nav" aria-label="${t.title}">
+          <button type="button" data-tab="scan" aria-pressed="true"><ha-icon icon="mdi:barcode-scan"></ha-icon>${t.scan}</button>
+          <button type="button" data-tab="shopping" aria-pressed="false"><ha-icon icon="mdi:cart-outline"></ha-icon>${t.shopping}</button>
+          <button type="button" data-tab="products" aria-pressed="false"><ha-icon icon="mdi:package-variant-closed"></ha-icon>${t.inventory}</button>
+        </nav>
+        <div id="error" role="alert"></div>
+        <section data-view="scan">
+          <div id="cardslot"></div>
+          <div id="scanner-settings" class="surface" hidden><h2>${t.scannerSettings}</h2><div id="scanners"></div><button id="mode-codes" class="chip">${t.codes}</button></div>
+          <div class="surface"><h2>${t.recent}</h2><div id="recent"></div></div>
+        </section>
+        <section data-view="shopping" hidden><div id="shoppingslot"></div></section>
+        <section data-view="products" hidden>
+          <div class="surface" style="margin-top:0"><h2>${t.products} <span id="product-count" class="sub"></span></h2>
+          <div class="searchwrap"><ha-icon icon="mdi:magnify"></ha-icon><input id="search" type="search" aria-label="${t.search}" placeholder="${t.search}"></div>
+          <div id="chips"></div><div id="pantry"></div></div>
+          <div class="surface" id="unknown-section"><h2>${t.unknown} <span id="unknown-count" class="sub"></span></h2><div id="unknown"></div></div>
+        </section>
+      </main>`;
+    this.querySelector("#mode-codes").addEventListener("click", () => this._showCodes());
+    this._renderVersion();
+    this.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => this._showView(button.dataset.tab)));
+    this.querySelector("#panel-refresh").addEventListener("click", () => this._load());
+    this.querySelector("#search").addEventListener("input", (ev) => {
+      this._query = ev.target.value.trim().toLowerCase();
+      this._renderLists();
+    });
+    const menu = this.querySelector("ha-menu-button");
+    if (menu) {
+      menu.hass = this._hass;
+      menu.narrow = this._narrow;
+    }
+    customElements.whenDefined("scan2list-card-v2").then(() => {
+      this._card = document.createElement("scan2list-card-v2");
+      this._card.setConfig({ title: this._t.scan });
+      this._card.hass = this._hass;
+      this.querySelector("#cardslot").appendChild(this._card);
+    });
+    customElements.whenDefined("scan2list-shopping-card-v2").then(() => {
+      this._shopping = document.createElement("scan2list-shopping-card-v2");
+      this._shopping.setConfig({});
+      this._shopping.hass = this._hass;
+      this.querySelector("#shoppingslot").appendChild(this._shopping);
+    });
+    this._built = true;
+  }
+
+  _showView(view) {
+    if (view === this._view) return;
+    if (this._view === "scan" && this._card) { this._card._stopNative(); this._card._stop(); }
+    this._view = view;
+    this.querySelectorAll("[data-tab]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.tab === view)));
+    this.querySelectorAll("[data-view]").forEach(section => { section.hidden = section.dataset.view !== view; });
+    if (view === "shopping" && this._shopping) this._shopping._refresh();
+  }
+
+  _call(service, data) {
+    return this._hass
+      .callWS({ type: "call_service", domain: "scan2list", service, service_data: data })
+      .then(() => this._load())
+      .catch((err) => this._error(err));
+  }
+
+  _row(item, extra) {
+    const div = document.createElement("div");
+    div.className = "row";
+    const grow = document.createElement("div");
+    grow.className = "grow";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = item.name || item.barcode;
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = [item.brand, item.barcode, item.count ? `${item.count} ${this._t.times}` : ""]
+      .filter(Boolean)
+      .join(" · ");
+    grow.append(name, sub);
+    div.append(grow);
+    if (extra) extra(div, item);
+    return div;
+  }
+
+  _catName(c) {
+    return (c && this._t.cats[c]) || (c ? c : this._t.noCat);
+  }
+
+  _minOf(p, defMin) {
+    return p.min_stock === null || p.min_stock === undefined ? defMin : p.min_stock;
+  }
+
+  _renderProducts(products, defMin, pantryOn) {
+    const t = this._t;
+    const named = products.filter((p) => p.name);
+    const isTracked = (p) => p.stock !== null && p.stock !== undefined;
+    const isLow = (p) => pantryOn && isTracked(p) && p.stock < this._minOf(p, defMin);
+    const cats = [...new Set(named.map((p) => p.category).filter(Boolean))];
+    const chips = this.querySelector("#chips");
+    chips.replaceChildren();
+    const chip = (key, label) => {
+      const b = document.createElement("button");
+      b.className = "chip" + (this._filter === key ? " on" : "");
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(this._filter === key));
+      b.addEventListener("click", () => {
+        this._filter = key;
+        this._renderLists();
+      });
+      chips.append(b);
+    };
+    chip("all", t.all);
+    if (pantryOn) chip("low", `${t.lowOnly} (${named.filter(isLow).length})`);
+    if (pantryOn && named.some((p) => p.expiring)) chip("soon", `${t.soonOnly} (${named.filter((p) => p.expiring).length})`);
+    cats.sort((a, b) => this._catName(a).localeCompare(this._catName(b)));
+    cats.forEach((c) => chip("cat:" + c, this._catName(c)));
+
+    const q = this._query;
+    const list = named
+      .filter((p) => {
+        if (this._filter === "low" && !isLow(p)) return false;
+        if (this._filter === "soon" && !p.expiring) return false;
+        if (this._filter.startsWith("cat:") && p.category !== this._filter.slice(4)) return false;
+        if (!q) return true;
+        const hay = [p.name, p.brand, p.location, this._catName(p.category), ...(p.barcodes || [p.barcode])]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(q);
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const box = this.querySelector("#pantry");
+    box.replaceChildren();
+    if (!list.length) {
+      const p = document.createElement("div");
+      p.className = "sub";
+      p.textContent = t.empty;
+      box.append(p);
+      return;
+    }
+    const groups = new Map();
+    list.forEach((p) => {
+      const key = p.category || "";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(p);
+    });
+    [...groups.keys()]
+      .sort((a, b) => (a === "" ? 1 : b === "" ? -1 : this._catName(a).localeCompare(this._catName(b))))
+      .forEach((key) => {
+        const h = document.createElement("h3");
+        const icon = document.createElement("ha-icon");
+        icon.setAttribute("icon", ({dairy:"mdi:cheese",meat_fish:"mdi:fish",fruit_veg:"mdi:carrot",bakery:"mdi:bread-slice-outline",drinks:"mdi:bottle-soda-outline",snacks_sweets:"mdi:cookie-outline",frozen:"mdi:snowflake",pantry:"mdi:food-variant",household:"mdi:spray-bottle",drugstore:"mdi:toothbrush",pet:"mdi:paw"})[key] || "mdi:tag-outline");
+        const label = document.createElement("span"); label.textContent = this._catName(key);
+        const count = document.createElement("span"); count.className = "group-count"; count.textContent = groups.get(key).length;
+        h.append(icon,label,count);
+        box.append(h);
+        groups.get(key).forEach((p) => box.append(this._productRow(p, defMin, pantryOn, isLow(p))));
+      });
+  }
+
+  _productRow(p, defMin, pantryOn, low) {
+    const t = this._t;
+    return this._row(p, (div, item) => {
+      const sub = div.querySelector(".sub");
+      if (item.location) sub.textContent += ` · ${item.location}`;
+      if (low) {
+        const badge = document.createElement("span"); badge.className = "low-badge"; badge.textContent = t.low;
+        div.querySelector(".grow").append(badge);
+      }
+      if (pantryOn && item.days_left !== null && item.days_left !== undefined) {
+        const left = item.days_left;
+        const b2 = document.createElement("span"); b2.className = item.expiring ? "low-badge" : "sub";
+        b2.textContent = left < 0 ? t.overdue : t.daysLeft.replace("{n}", left);
+        if (!item.expiring) b2.style.display = "block";
+        div.querySelector(".grow").append(b2);
+      }
+      if (pantryOn && item.stock > 0 && item.storage_effective === "freezer") {
+        const tag = document.createElement("span"); tag.className = "sub"; tag.style.display = "block"; tag.textContent = t.inFreezer;
+        div.querySelector(".grow").append(tag);
+      }
+      const actions = document.createElement("div"); actions.className = "stock-actions";
+      const btn = (label, fn, title) => {
+        const b = document.createElement("button");
+        const icon = document.createElement("ha-icon"); icon.setAttribute("icon", label); b.append(icon);
+        if (title) { b.title = title; b.setAttribute("aria-label", title); }
+        b.addEventListener("click", fn);
+        return b;
+      };
+      if (pantryOn && item.stock !== null && item.stock !== undefined) {
+        const num = document.createElement("div");
+        num.className = "stock";
+        num.textContent = item.stock;
+        actions.append(
+          btn("mdi:minus", () => this._call("set_stock", { barcode: item.barcode, stock: Math.max(0, item.stock - 1) }), t.decrease),
+          num,
+          btn("mdi:plus", () => this._call("set_stock", { barcode: item.barcode, stock: item.stock + 1 }), t.increase),
+        );
+      }
+      if (pantryOn && item.stock > 0 && item.storage_effective !== "freezer") {
+        actions.append(btn("mdi:snowflake", () => this._call("set_storage", { barcode: item.barcode, storage: "freezer" }), t.frozen));
+      }
+      const edit = btn("mdi:pencil-outline", () => this._edit(item, defMin, pantryOn), t.editTitle); edit.className = "edit"; actions.append(edit); div.append(actions);
+    });
+  }
+
+  _edit(item, defMin, pantryOn) {
+    const t = this._t;
+    const cats = this._data.categories || [];
+    const dlg = document.createElement("dialog");
+    const field = (id, label, value, type = "text") =>
+      `<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${String(value ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}">`;
+    const opts = [`<option value="">${t.noCat}</option>`]
+      .concat(cats.map((c) => `<option value="${c}"${c === item.category ? " selected" : ""}>${this._catName(c)}</option>`))
+      .join("");
+    const tracked = item.stock !== null && item.stock !== undefined;
+    dlg.innerHTML = `
+      <h3 style="margin-top:0;color:inherit;font-size:18px">${t.editTitle}</h3>
+      <div class="sub" id="f-barcode"></div>
+      ${field("f-name", t.name, item.name)}
+      ${field("f-brand", t.brand, item.brand)}
+      <label for="f-cat">${t.category}</label><select id="f-cat">${opts}</select>
+      ${field("f-rule", t.rule, item.category_rule)}
+      ${field("f-loc", t.location, item.location)}
+      ${pantryOn ? field("f-stock", `${t.stock} (${t.tracked})`, tracked ? item.stock : "", "number") +
+        field("f-min", `${t.edit} (${defMin})`, item.min_stock ?? "", "number") : ""}
+      ${pantryOn ? `<label for="f-storage">${t.storage}</label><select id="f-storage">${["fridge", "pantry", "freezer"].map((k) => `<option value="${k}"${k === item.storage_effective ? " selected" : ""}>${t.storages[k]}</option>`).join("")}</select>` : ""}
+      ${pantryOn ? field("f-shelf", t.shelf.replace("{n}", item.shelf_source === "manual" ? item.shelf_days_estimate : item.shelf_days_effective), item.shelf_days ?? "", "number") +
+        (item.shelf_source === "ai" ? `<div class="sub">${t.aiNote}</div>` : "") +
+        (item.typical_hold_days ? `<div class="sub">${t.typical.replace("{n}", item.typical_hold_days)}</div>` : "") : ""}
+      <label>${t.barcodes}</label><div id="f-codes"></div>
+      <div style="display:flex;gap:8px;margin-top:4px"><input id="f-new" placeholder="${t.addBarcode}" inputmode="numeric">
+        <button id="f-add" style="padding:0 12px;font-size:14px">+</button></div>
+      <div style="display:flex;gap:8px;margin-top:16px;justify-content:space-between">
+        <button id="f-del" style="padding:0 12px;font-size:14px;color:var(--error-color)">${t.del}</button>
+        <span><button id="f-cancel" style="padding:0 12px;font-size:14px">${t.cancel}</button>
+        <button id="f-save" style="padding:0 12px;font-size:14px">${t.save}</button></span>
+      </div>`;
+    dlg.querySelector("#f-barcode").textContent = item.barcode;
+    const codes = dlg.querySelector("#f-codes");
+    (item.barcodes || []).filter((c) => c !== item.barcode).forEach((c) => {
+      const r = document.createElement("div");
+      r.className = "row";
+      r.innerHTML = `<span class="grow"></span>`;
+      r.firstChild.textContent = c;
+      const rm = document.createElement("button");
+      rm.textContent = "×";
+      rm.title = t.remove;
+      rm.addEventListener("click", () => {
+        dlg.close();
+        this._call("remove_barcode", { barcode: c });
+      });
+      r.append(rm);
+      codes.append(r);
+    });
+    const v = (id) => dlg.querySelector(id).value.trim();
+    dlg.querySelector("#f-add").addEventListener("click", () => {
+      const code = v("#f-new");
+      if (!code) return;
+      dlg.close();
+      this._call("add_barcode", { barcode: code, product: item.barcode });
+    });
+    dlg.querySelector("#f-cancel").addEventListener("click", () => dlg.close());
+    dlg.querySelector("#f-del").addEventListener("click", () => {
+      if (!window.confirm(t.confirmDel)) return;
+      dlg.close();
+      this._call("delete_product", { barcode: item.barcode });
+    });
+    dlg.querySelector("#f-save").addEventListener("click", async () => {
+      const name = v("#f-name");
+      if (!name) return;
+      dlg.close();
+      try {
+        await this._hass.callWS({
+          type: "call_service", domain: "scan2list", service: "set_product",
+          service_data: { barcode: item.barcode, name, brand: v("#f-brand"), location: v("#f-loc"),
+            ...(pantryOn ? { shelf_days: v("#f-shelf") === "" ? 0 : Number(v("#f-shelf")) } : {}),
+            ...(v("#f-cat") !== (cats.includes(item.category) ? item.category : "") || v("#f-rule") ? { category: v("#f-cat") } : {}),
+            ...(v("#f-rule") !== (item.category_rule || "") || v("#f-rule") ? { category_rule: v("#f-rule") } : {}) },
+        });
+        if (pantryOn && v("#f-storage") !== item.storage_effective) {
+          await this._hass.callWS({ type: "call_service", domain: "scan2list", service: "set_storage", service_data: { barcode: item.barcode, storage: v("#f-storage") } });
+        }
+        if (pantryOn) {
+          const data = { barcode: item.barcode };
+          if (v("#f-stock") !== "") data.stock = Number(v("#f-stock"));
+          if (v("#f-min") !== "") data.min_stock = Number(v("#f-min"));
+          if (data.stock !== undefined || data.min_stock !== undefined) {
+            await this._hass.callWS({ type: "call_service", domain: "scan2list", service: "set_stock", service_data: data });
+          }
+        }
+      } catch (err) {
+        this._error(err);
+      }
+      this._load();
+    });
+    dlg.addEventListener("close", () => dlg.remove());
+    this.querySelector(".s2l").append(dlg);
+    dlg.showModal();
+  }
+
+  _renderLists() {
+    if (!this._built) return;
+    const t = this._t;
+    const { products, default_min_stock: defMin, scanners } = this._data;
+    const pantryOn = scanners.some((s) => s.pantry);
+    const empty = (el) => {
+      const p = document.createElement("div");
+      p.className = "sub";
+      p.textContent = t.empty;
+      el.append(p);
+    };
+
+    const recent = this.querySelector("#recent");
+    recent.replaceChildren();
+    const byTime = products
+      .filter((p) => p.last_seen)
+      .sort((a, b) => (a.last_seen < b.last_seen ? 1 : -1))
+      .slice(0, 10);
+    byTime.forEach((p) => recent.append(this._row(p)));
+    if (!byTime.length) empty(recent);
+
+    this._renderProducts(products, defMin, pantryOn);
+
+    const unknown = this.querySelector("#unknown");
+    unknown.replaceChildren();
+    const unknownItems = products.filter((p) => !p.name);
+    unknownItems.forEach((p) =>
+      unknown.append(
+        this._row(p, (div, item) => {
+          const input = document.createElement("input");
+          input.placeholder = t.nameIt;
+          const save = document.createElement("button");
+          save.textContent = t.save;
+          save.style.padding = "0 12px";
+          save.style.fontSize = "14px";
+          const go = () => {
+            const name = input.value.trim();
+            if (name) this._call("set_product", { barcode: item.barcode, name });
+          };
+          save.addEventListener("click", go);
+          input.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") go();
+          });
+          div.append(input, save);
+        }),
+      ),
+    );
+    if (!unknownItems.length) empty(unknown);
+
+    this.querySelector("#product-count").textContent = products.filter(p => p.name).length;
+    this.querySelector("#unknown-count").textContent = unknownItems.length;
+    this.querySelector("#scanner-settings").hidden = !pantryOn;
+    const sc = this.querySelector("#scanners");
+    sc.replaceChildren();
+    scanners
+      .filter((s) => s.pantry)
+      .forEach((s) => {
+        const row = document.createElement("div");
+        row.className = "row";
+        const label = document.createElement("div");
+        label.className = "grow name";
+        label.textContent = s.title;
+        const info = document.createElement("div");
+        info.className = "sub";
+        info.textContent = `${s.require_mode ? t.safety : t.everyday} · ${t.timeout} ${s.mode_timeout || 10} min`;
+        const countdown = document.createElement("div");
+        countdown.className = "sub";
+        if (s.mode_expires_at) countdown.dataset.expiry = s.mode_expires_at;
+        label.append(info, countdown);
+        const sel = document.createElement("select"); sel.setAttribute("aria-label", `${s.title}: ${t.mode}`);
+        ["locked", "consume", "restock"].forEach((m) => {
+          const o = document.createElement("option");
+          o.value = m;
+          o.textContent = t[m];
+          o.selected = s.mode === m;
+          sel.append(o);
+        });
+        sel.addEventListener("change", () => {
+          if (s.mode_entity) {
+            this._hass
+              .callService("select", "select_option", { entity_id: s.mode_entity, option: sel.value })
+              .then(() => this._load()).catch(err => this._error(err));
+          }
+        });
+        row.append(label, sel);
+        sc.append(row);
+      });
+    this._tickModes();
+  }
+
+  _tickModes() {
+    for (const node of this.querySelectorAll("[data-expiry]")) {
+      const seconds = Math.max(0, Math.ceil((Date.parse(node.dataset.expiry) - Date.now()) / 1000));
+      node.textContent = `${this._t.remaining}: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    }
+  }
+
+  _showCodes() {
+    const t = this._t;
+    const codes = this._data.control_codes;
+    if (!codes || !window.Scan2ListControlCodes) return;
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("aria-label", t.codes);
+    const title = document.createElement("h2"); title.textContent = t.codes;
+    const description = document.createElement("p"); description.textContent = t.codeHint;
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "width:100%;height:auto;max-height:58dvh;object-fit:contain;background:white;border-radius:12px";
+    window.Scan2ListControlCodes.draw(canvas, Object.entries(codes).map(([code, mode]) => [code, t[mode]]));
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px";
+    const button = (label, action) => {
+      const b = document.createElement("button"); b.textContent = label;
+      b.addEventListener("click", action); actions.append(b);
+    };
+    const download = () => {
+      const link = document.createElement("a");
+      link.download = "scan2list-control-barcodes.png";
+      link.href = canvas.toDataURL("image/png"); link.click();
+    };
+    button(t.print, () => {
+      const popup = window.open("", "_blank");
+      if (!popup) { download(); return; }
+      popup.opener = null;
+      const doc = popup.document;
+      doc.title = t.codes;
+      const image = doc.createElement("img");
+      image.style.cssText = "width:150mm;max-width:100%;height:auto;display:block;margin:auto";
+      image.onload = () => { popup.focus(); popup.print(); };
+      image.src = canvas.toDataURL("image/png");
+      doc.body.append(image);
+    });
+    button(t.download, download);
+    button(t.closeCodes, () => dialog.close());
+    dialog.append(title, description, canvas, actions);
+    dialog.addEventListener("close", () => dialog.remove(), {once:true});
+    this.querySelector(".s2l").append(dialog);
+    dialog.showModal();
+  }
+}
+
+if (!customElements.get("scan2list-panel-v2")) customElements.define("scan2list-panel-v2", Scan2ListPanel);
+if (!customElements.get("scan2list-panel")) customElements.define("scan2list-panel", class extends Scan2ListPanel {});

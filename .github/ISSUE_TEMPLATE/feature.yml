@@ -1,0 +1,8 @@
+name: Idee oder Wunsch
+description: Neue Funktion vorschlagen
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: {label: "Was soll Scan2List können, und wofür brauchst du es?"}
+    validations: {required: true}

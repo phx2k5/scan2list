@@ -1,0 +1,193 @@
+scan:
+  fields:
+    barcode:
+      required: true
+      example: "4000417025005"
+      selector:
+        text:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: scan2list
+    mode:
+      required: false
+      selector:
+        select:
+          options:
+            - consume
+            - restock
+          translation_key: mode
+set_product:
+  fields:
+    barcode:
+      required: true
+      example: "4000417025005"
+      selector:
+        text:
+    name:
+      required: true
+      example: "Ritter Sport Vollmilch"
+      selector:
+        text:
+    brand:
+      required: false
+      selector:
+        text:
+    category:
+      required: false
+      selector:
+        select:
+          translation_key: category
+          options:
+            - dairy
+            - meat_fish
+            - fruit_veg
+            - bakery
+            - drinks
+            - snacks_sweets
+            - frozen
+            - pantry
+            - household
+            - drugstore
+            - pet
+            - other
+    category_rule:
+      required: false
+      example: "Spülmaschinentabs"
+      selector:
+        text:
+    location:
+      required: false
+      selector:
+        text:
+    shelf_days:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 3650
+          mode: box
+pantry_report:
+  fields:
+    what:
+      required: false
+      default: summary
+      selector:
+        select:
+          translation_key: report_what
+          options:
+            - summary
+            - low
+            - expiring
+            - fridge
+            - pantry
+            - freezer
+            - product
+    product:
+      required: false
+      selector:
+        text:
+    max_items:
+      required: false
+      default: 6
+      selector:
+        number:
+          min: 1
+          max: 30
+          mode: box
+    speak_entity:
+      required: false
+      selector:
+        entity:
+          domain: notify
+set_quantity:
+  fields:
+    quantity:
+      required: true
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 99
+          mode: box
+    entry_id:
+      required: false
+      selector:
+        text:
+set_storage:
+  fields:
+    barcode:
+      required: true
+      selector:
+        text:
+    storage:
+      required: true
+      selector:
+        select:
+          translation_key: storage
+          options:
+            - fridge
+            - pantry
+            - freezer
+add_barcode:
+  fields:
+    barcode:
+      required: true
+      selector:
+        text:
+    product:
+      required: true
+      selector:
+        text:
+remove_barcode:
+  fields:
+    barcode:
+      required: true
+      selector:
+        text:
+delete_product:
+  fields:
+    barcode:
+      required: true
+      selector:
+        text:
+set_stock:
+  fields:
+    barcode:
+      required: true
+      selector:
+        text:
+    stock:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 9999
+          mode: box
+    min_stock:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 9999
+          mode: box
+export_products:
+  fields:
+    path:
+      required: false
+      default: scan2list_products.json
+      selector:
+        text:
+import_products:
+  fields:
+    path:
+      required: false
+      default: scan2list_products.json
+      selector:
+        text:
+    replace:
+      required: false
+      default: false
+      selector:
+        boolean:

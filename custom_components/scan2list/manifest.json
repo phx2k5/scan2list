@@ -1,0 +1,15 @@
+{
+  "domain": "scan2list",
+  "name": "Scan2List",
+  "after_dependencies": ["keyboard_remote"],
+  "categories": ["productivity_information.shopping_groceries"],
+  "codeowners": ["@phx2k5"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "todo", "websocket_api"],
+  "documentation": "https://github.com/phx2k5/scan2list",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/phx2k5/scan2list/issues",
+  "requirements": [],
+  "version": "0.9.0"
+}

@@ -1,0 +1,93 @@
+## Scan2List 0.9.0 – Haltbarkeit per KI
+
+- Optional (gewählte `ai_task`-Entität, z. B. Gemini): Haltbarkeit pro Produkt und Lagerort einmal schätzen lassen, gespeichert, mit 10 % Puffer. Priorität: eigener Wert, KI, eingebaute Tabelle. Ohne KI unverändert.
+- Beim Einlagern und beim Wechsel des Lagerorts wird die KI im Hintergrund gefragt, der Scan wartet nicht.
+- Im Bearbeiten-Dialog steht, ob der Wert eine KI-Schätzung ist. Anleitung zur Gemini-Einrichtung im README.
+- Ohne gewählte KI-Aufgabe passiert nichts anders als vorher; es werden keine Daten gesendet.
+
+## Scan2List 0.8.1 – Menge für den nächsten Scan
+
+- Neue Zahl-Entität „Menge nächster Scan“ und Aktion `scan2list.set_quantity` (1 bis 99). Gilt nur für den nächsten Produktscan und springt danach, oder nach zwei Minuten, auf 1 zurück.
+- Einlagern erhöht und Verbrauchen senkt den Bestand um die Menge. Ohne Vorratsverwaltung steht „6 x Milch“ auf der Liste.
+- Anleitung für Skripte „Menge 1 bis 10“ und Alexa im README.
+
+## Scan2List 0.8.0 – Vorrat per Alexa abfragen
+
+- Neue Aktion `scan2list.pantry_report`: kurzer, vorlesbarer Text zum Vorrat (Überblick, bald leer, bald ablaufen, Kühlschrank/Vorrat/Gefrierer oder ein Produkt nach Namensteil mit Summe). Optional direkt auf einem Echo ansagen (Alexa Devices).
+- Anleitung mit Skript und Alexa-Routine im README; Vorlage für einen eigenen Alexa-Skill mit Produkt-Platzhalter.
+- Test: Beim ersten Einlagern kommt ein neues Produkt automatisch in den Bestand.
+
+## Scan2List 0.7.3 – Kurze Einträge für Alexa
+
+- Unbekannte Produkte stehen jetzt kurz als „Unbekannt 4771“ (letzte vier Ziffern) auf der Liste statt mit dem ganzen Barcode, damit Alexa es sinnvoll vorliest. Die Benachrichtigung nennt weiterhin den vollen Barcode.
+- Codes mit Buchstaben oder Links (z. B. QR-Codes) sind keine Produktbarcodes und werden nicht mehr auf die Liste gesetzt (Ergebnis „Kein Produktbarcode“, Fehlerton). Eigene Steuer- und Zusatzcodes funktionieren weiter.
+- Benennst du ein unbekanntes Produkt (Scan2List-Seite oder `scan2list.set_product`), wird der offene Listeneintrag automatisch umbenannt, auch bei älteren Einträgen „Unbekanntes Produkt …“.
+
+## Scan2List 0.7.2 – Optionen speichern
+
+- Behoben: Die Scanner-Optionen ließen sich nicht speichern („Nicht alle Pflichtfelder sind ausgefüllt“), weil Felder in den zugeklappten Abschnitten „Benachrichtigung & Ton“ und „Vorrat“ bei älteren Einträgen leer waren. Die Felder sind jetzt nie Pflicht und mit den Standardwerten vorbelegt.
+- Test für den Options-Dialog mit einem älteren Eintrag.
+
+## Scan2List 0.7.1 – Lagerort und Gefrierer
+
+- Lagerort pro Produkt (Kühlschrank, Vorrat, Gefrierer) mit eigener Haltbarkeits-Schätzung, z. B. Hackfleisch 2 Tage im Kühlschrank, etwa 3 Monate im Gefrierer.
+- Schneeflocken-Knopf „Eingefroren“ im Panel: ein Tipp setzt den Lagerort und startet die Schätzung neu. Aktion `scan2list.set_storage`.
+- Optionaler Standard-Lagerort pro Scanner (z. B. Scanner am Gefrierschrank): eingelagerte Produkte bekommen ihn automatisch, ohne Tippen.
+
+## Scan2List 0.7.0 – Haltbarkeit schätzen
+
+- Automatische Schätzung, wie lange ein Produkt im Vorrat hält, ohne dass du ein MHD eingibst oder scannst. Grundlage ist eine eigene Tabelle typischer Haltbarkeiten pro Kategorie und Stichwort (z. B. Hackfleisch kurz, Konserven lang). Es ist eine Schätzung, nicht das aufgedruckte Datum.
+- Der Zeitpunkt, ab dem ein Produkt im Vorrat ist, wird beim Einlagern automatisch gemerkt.
+- Neuer Sensor „Bald abgelaufen (Schätzung)“ mit der Produktliste, nutzbar für Automationen und Benachrichtigungen; Chip „Bald ablaufen“ und Hinweis „ca. X Tage übrig“ auf der Scan2List-Seite.
+- Eigene Haltbarkeit pro Produkt im Bearbeiten-Dialog oder per `scan2list.set_product` (`shelf_days`). Aus der tatsächlichen Liegedauer wird „meist nach X Tagen verbraucht“ angezeigt.
+
+## Scan2List 0.6.1 – Pflege
+
+- Automatische wöchentliche Sicherung der Produktdatenbank nach `scan2list_backups/` (die letzten 8), zusätzlich vor einem Import mit „Ersetzen“.
+- Code-Aufräumen (ruff) und ruff-Prüfung in der CI.
+- README neu geordnet, Issue-Vorlagen und Hinweise zum Fehlermelden.
+
+## Scan2List 0.6.0 – Scanner modes
+
+- Optionaler Sicherheitsmodus pro Vorrats-Scanner: gesperrt nach Neustart und Inaktivität.
+- Alltagsmodus mit Verbrauch als Standard und zeitbegrenztem Einlagermodus.
+- Druck- und Downloadvorlage für drei lokale Code-128-Steuerungsbarcodes; keine API-/Produktbuchung durch Steuerungscodes.
+- Synchronisierte HA-Modusauswahl, Ablaufzeit, Countdown und Erfolgs-/Fehlerton über vorhandenes Medienfeedback.
+- Mehrdeutige USB-Scanner-Zuordnungen werden nicht mehr gebucht; eindeutige Gerätefilter haben Vorrang.
+- Optionale Statusleuchte via HA-Automation, dokumentiert im README.
+- HA-Regressionstests für USB-Eingabe, mehrere Scanner, Sperre, Zeitlimit und Reload sowie Browser-/Barcode-Tests.
+
+## Scan2List 0.5.2 – Seitenleisten-Frontend
+
+- Eindeutig versionierte Asset-Pfade für das Scan2List-Frontend und ein eigener, isolierter Einstiegspunkt der Seitenleiste.
+- Modernes Panel und seine Karten werden auch dann geladen, wenn ältere (gleichnamige) Komponenten bereits im Browser registriert sind.
+- Eine veraltete Scan2List-eigene Panel-Registrierung wird ersetzt; fremde Panels bleiben unangetastet.
+- Die Versionsnummer erscheint im Panel-Kopf. Die Datenbank und Scanner-Einstellungen bleiben unverändert.
+- Ergänzte HA-Registrierungs- und Browser-Regressionsprüfungen.
+
+## Scan2List 0.5.1 – Modern mobile UX
+
+- Drei kompakte Ansichten: Scannen, Einkaufen und Produkte.
+- Neu gestaltete Kamera- und Einkaufs-Dashboard-Karten, klare Statusanzeigen und native HA-Farben im Hell-/Dunkelmodus.
+- Kategorie-Icons, bessere Touch-Bedienung sowie überarbeitete Produkt-, Vorrats- und Bearbeitungsansichten.
+- Kamera wird beim Wechsel der Ansicht beendet. Bestehende Daten und Konfiguration bleiben erhalten.
+- Browser-Smoke-Test für mobile und Desktop-Breiten (Playwright, nur in der Entwicklungs-/Testumgebung).
+
+## Scan2List 0.5.0 – Einkaufsmodus und intelligente Kategorien
+
+### Neu
+- Automatische Zuordnung von Open-Facts-Kategorien und deutschen/englischen Produktbegriffen zu 12 Einkaufsbereichen.
+- Kategorisierte Einkaufsansicht mit nativer Home-Assistant-To-do-Liste, direktem Abhaken und kompakter Dashboard-Karte.
+- Individuelle Ladengang-Reihenfolge pro Browser und Einkaufsliste oder fest über YAML.
+- Lokale, ausdrücklich bestätigte Wort-/Phrasen-Lernregeln aus Produktkorrekturen, inklusive Backup.
+- Optionaler, einmaliger KI-Fallback über eine ausgewählte HA-`ai_task`-Entität (ab HA 2025.8; standardmäßig deaktiviert).
+
+### Verbesserungen
+- Manuelle Kategorien und bewusst leere Kategorien bleiben geschützt.
+- Ausgefallene Produktdatenbanken werden von tatsächlich unbekannten Produkten unterschieden.
+- Lokales HA-Branding und HACS-Validierung ohne Ausnahmen.
+
+### Hinweise zum Update
+- Die lokale Produktdatenbank und die vorhandenen Scanner-/To-do-Konfigurationen werden weiterverwendet.
+- Keine neuen Python-Laufzeitabhängigkeiten. Die optionale KI kann bei Cloud-Anbietern Kosten verursachen.
+- Nach dem Update Home Assistant neu starten und das Dashboard neu laden.

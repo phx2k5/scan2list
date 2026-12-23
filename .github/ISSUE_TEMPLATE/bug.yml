@@ -1,0 +1,28 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie erwartet
+labels: [bug]
+body:
+  - type: input
+    id: ha
+    attributes: {label: Home-Assistant-Version, placeholder: "2026.2.3"}
+    validations: {required: true}
+  - type: input
+    id: s2l
+    attributes: {label: Scan2List-Version, description: Steht im Kopf der Scan2List-Seite, placeholder: "0.6.1"}
+    validations: {required: true}
+  - type: dropdown
+    id: input
+    attributes:
+      label: Eingabeweg
+      options: [USB-/Funk-Scanner (keyboard_remote), Handykamera im Browser, HA-App-Scanner, Aktion scan2list.scan, Andere]
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes: {label: "Was ist passiert, und was hast du erwartet?"}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes:
+      label: Log-Auszug
+      description: Einstellungen → System → Protokolle, Filter "scan2list". Bitte keine Zugangsdaten oder Tokens einfügen.
+      render: text
