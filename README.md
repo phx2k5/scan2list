@@ -104,7 +104,7 @@ Bestand und Mindestbestand pro Produkt: `scan2list.set_stock`. Der Sensor **Vorr
 
 Tipp: Den Modus per Dashboard-Button oder per Barcode-Automation umschalten (`select.select_option`).
 
-## Scanner-Modus per Steuerungsbarcode
+## Steuerungsbarcodes (Modus, Menge, Rückgängig, Info)
 
 Mit aktivierter Vorratsverwaltung lassen sich Scanner ohne Handy oder Dashboard umschalten.
 Öffne **Scan2List → Scannen → Scanner-Modus → Steuerungsbarcodes**, lade die Druckvorlage herunter oder drucke sie direkt.
@@ -114,6 +114,9 @@ Mit aktivierter Vorratsverwaltung lassen sich Scanner ohne Handy oder Dashboard 
 | `S2L-RESTOCK` | Einlagern |
 | `S2L-CONSUME` | Verbrauchen |
 | `S2L-LOCK` | Gesperrt – Produktbuchungen werden ignoriert |
+| `S2L-QTY-2` / `S2L-QTY-6` / `S2L-QTY-12` | Menge für den **nächsten** Scan (danach wieder 1) |
+| `S2L-UNDO` | Letzte Buchung dieses Scanners rückgängig machen (innerhalb von 10 Minuten) |
+| `S2L-INFO` | Das nächste Produkt nur anzeigen (Bestand, Lagerort, Resttage), ohne zu buchen |
 
 - **Alltagsmodus (Standard):** Verbrauch nach Neustart; nach Inaktivität im Einlagermodus wieder Verbrauch.
 - **Sicherheitsmodus:** In den Vorratsoptionen des Scanners aktivieren. Nach Neustart und Inaktivität ist der Scanner gesperrt. Zum Freischalten einen der Modus-Barcodes scannen oder den Modus bewusst in HA wählen.
@@ -252,7 +255,9 @@ sequence:
 3. **Einstellungen → Home Assistant Cloud → Alexa → Entitäten verwalten**: die Skripte freigeben.
 4. In der Alexa-App unter **Geräte** neue Geräte suchen. Dann sagst du „Alexa, schalte Menge sechs ein“ und scannst danach.
 
-Alternativ lässt sich die Zahl-Entität freigeben, dann klappt je nach Alexa-Gerät auch „Alexa, stelle Menge auf 6“. Das habe ich nicht getestet; die Skripte sind der sichere Weg.
+**Ohne Skripte:** Home Assistant Cloud unterstützt Zahl-Entitäten (`number`) für Alexa. Gib die Entität „Menge nächster Scan“ unter **Einstellungen → Home Assistant Cloud → Alexa → Entitäten verwalten** frei, nenne sie z. B. **Scanmenge**, suche in der Alexa-App neue Geräte und sag „Alexa, stelle Scanmenge auf sechs“. Das steht so in der Home-Assistant-Dokumentation, ich habe es nicht selbst mit Alexa getestet; die Skripte sind der sichere Weg.
+
+**Per Barcode:** Auf der Scan2List-Seite unter **Steuerungsbarcodes** gibt es Codes für 2x, 6x und 12x, die du ausdrucken und neben den Scanner hängen kannst.
 
 ## Haltbarkeit und Kategorien per KI (Gemini)
 

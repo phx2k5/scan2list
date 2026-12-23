@@ -24,6 +24,8 @@ from .barcode import normalize
 from .categories import CATEGORIES
 from .const import (
     ALL_SOURCES,
+    CODE_INFO,
+    CODE_UNDO,
     CONF_COMPLETE_ON_RESTOCK,
     CONF_DEFAULT_MIN_STOCK,
     CONF_DEVICE_FILTER,
@@ -56,23 +58,26 @@ from .const import (
     EVENT_MODE_CHANGED,
     EVENT_SCANNED,
     EVENT_UNKNOWN,
+    INFO_WINDOW,
     LEGACY_UNKNOWN_LABEL,
     MAX_QUANTITY,
     MIN_BARCODE_LENGTH,
     MODE_CONSUME,
     MODE_LOCKED,
     MODE_RESTOCK,
+    QUANTITY_CODES,
     QUANTITY_TIMEOUT,
     SCAN_MODES,
     SIGNAL_DB_UPDATED,
     SOUNDS_URL,
+    UNDO_WINDOW,
     UNKNOWN_ADD_PLACEHOLDER,
     UNKNOWN_LABEL,
     UNKNOWN_MESSAGE,
     UNKNOWN_TITLE,
 )
 from .products import ProductDatabase
-from .shelf_life import storage_of
+from .shelf_life import days_left, storage_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -81,6 +86,10 @@ RESULT_DUPLICATE = "duplicate"
 RESULT_ON_LIST = "already_on_list"
 RESULT_UNKNOWN_IGNORED = "unknown_ignored"
 RESULT_NOT_PRODUCT = "not_a_product"
+RESULT_QUANTITY_SET = "quantity_set"
+RESULT_UNDONE = "undone"
+RESULT_NOTHING_TO_UNDO = "nothing_to_undo"
+RESULT_INFO = "info"
 RESULT_IN_STOCK = "in_stock"
 RESULT_RESTOCKED = "restocked"
 RESULT_ERROR = "error"
@@ -97,6 +106,10 @@ SOUND_FOR_RESULT = {
     RESULT_MODE_CHANGED: CONF_SOUND_OK,
     RESULT_MODE_LOCKED: CONF_SOUND_ERROR,
     RESULT_NOT_PRODUCT: CONF_SOUND_ERROR,
+    RESULT_QUANTITY_SET: CONF_SOUND_OK,
+    RESULT_UNDONE: CONF_SOUND_OK,
+    RESULT_NOTHING_TO_UNDO: CONF_SOUND_ERROR,
+    RESULT_INFO: CONF_SOUND_OK,
 }
 DEFAULT_SOUND_FILES = {
     CONF_SOUND_OK: "ok.wav",
@@ -162,6 +175,8 @@ class ScanProcessor:
         self._cancel_mode_timer = None
         self.mode_expires_at: datetime | None = None
         self._quantity = 1
+        self._journal: dict[str, Any] | None = None
+        self._info_until = 0.0
         self._cancel_quantity_timer = None
 
     @property
@@ -315,6 +330,35 @@ class ScanProcessor:
                 result = ScanResult(
                     barcode, None, None, None, None, False, outcome, scanner, self.mode
                 )
+            elif barcode in QUANTITY_CODES:
+                self.set_next_quantity(QUANTITY_CODES[barcode])
+                result = ScanResult(
+                    barcode,
+                    None,
+                    None,
+                    None,
+                    None,
+                    False,
+                    RESULT_QUANTITY_SET,
+                    scanner,
+                    self.mode,
+                    quantity=QUANTITY_CODES[barcode],
+                )
+            elif barcode == CODE_INFO:
+                self._info_until = time.monotonic() + INFO_WINDOW
+                result = ScanResult(
+                    barcode,
+                    None,
+                    None,
+                    None,
+                    None,
+                    False,
+                    RESULT_INFO,
+                    scanner,
+                    self.mode,
+                )
+            elif barcode == CODE_UNDO:
+                result = await self._undo(scanner)
             elif not barcode.isdigit() and not self._db.get(barcode):
                 # Letters, URLs, QR payloads: not a product barcode.
                 result = ScanResult(
@@ -337,6 +381,9 @@ class ScanProcessor:
     async def _handle_product(
         self, barcode: str, scanner: str | None, mode: str | None
     ) -> ScanResult:
+        if time.monotonic() < self._info_until:
+            self._info_until = 0.0
+            return await self._info(barcode, scanner)
         explicit = mode is not None
         mode = mode or self.mode
         if not self.pantry_enabled:
@@ -514,6 +561,122 @@ class ScanProcessor:
         except (HomeAssistantError, TimeoutError, ValueError, TypeError) as err:
             _LOGGER.debug("Optional category task failed: %s", err)
 
+    async def _info(self, barcode: str, scanner: str | None) -> ScanResult:
+        """Show what we know about a product without booking anything."""
+        self._last_scan.pop(barcode, None)
+        try:
+            name, brand, source = await self._resolve(barcode)
+        except LookupUnavailable:
+            return ScanResult(
+                barcode, None, None, None, None, False, RESULT_ERROR, scanner, self.mode
+            )
+        entry = self._db.get(barcode) or {}
+        lang = "de" if self.language == "de" else "en"
+        stock = entry.get("stock")
+        if name is None:
+            text = {"de": "Unbekannter Barcode {c}.", "en": "Unknown barcode {c}."}[
+                lang
+            ].format(c=barcode)
+        else:
+            parts = [name]
+            if stock is not None:
+                parts.append({"de": f"{stock} Stück", "en": f"{stock} in stock"}[lang])
+                storage = {
+                    "de": {
+                        "fridge": "Kühlschrank",
+                        "pantry": "Vorrat",
+                        "freezer": "Gefrierer",
+                    },
+                    "en": {
+                        "fridge": "fridge",
+                        "pantry": "pantry",
+                        "freezer": "freezer",
+                    },
+                }[lang][storage_of(entry)]
+                parts.append(storage)
+                left = days_left(entry)
+                if left is not None:
+                    parts.append(
+                        {
+                            "de": f"ca. {left} Tage übrig",
+                            "en": f"about {left} days left",
+                        }[lang]
+                    )
+            else:
+                parts.append({"de": "nicht im Vorrat", "en": "not tracked"}[lang])
+            text = ", ".join(parts)
+        persistent_notification.async_create(
+            self.hass, text, "Scan2List", notification_id=f"{DOMAIN}_info"
+        )
+        self.hass.bus.async_fire(
+            f"{DOMAIN}_info",
+            {"barcode": barcode, "text": text, "entry_id": self.entry.entry_id},
+        )
+        return ScanResult(
+            barcode,
+            text,
+            name,
+            brand,
+            source,
+            name is not None,
+            RESULT_INFO,
+            scanner,
+            self.mode,
+            stock,
+            category=entry.get("category"),
+        )
+
+    async def _undo(self, scanner: str | None) -> ScanResult:
+        """Reverse the last booking of this scanner (stock and list entry)."""
+        journal, self._journal = self._journal, None
+        if not journal or time.monotonic() - journal["at"] > UNDO_WINDOW:
+            return ScanResult(
+                CODE_UNDO,
+                None,
+                None,
+                None,
+                None,
+                False,
+                RESULT_NOTHING_TO_UNDO,
+                scanner,
+                self.mode,
+            )
+        barcode = journal["barcode"]
+        stock = None
+        if journal["delta"]:
+            entry = self._db.get(barcode)
+            if entry is not None:
+                stock = self._db.change_stock(barcode, -journal["delta"])
+        if journal["list_added"]:
+            try:
+                found = await self._find_on_list(journal["list_added"])
+                if found:
+                    await self.hass.services.async_call(
+                        TODO_DOMAIN,
+                        "remove_item",
+                        {
+                            "entity_id": self.todo_entity,
+                            "item": found.get("uid") or found["summary"],
+                        },
+                        blocking=True,
+                    )
+            except (HomeAssistantError, ValueError) as err:
+                _LOGGER.warning("Could not remove %s: %s", journal["list_added"], err)
+        self._last_scan.pop(barcode, None)
+        return ScanResult(
+            barcode,
+            journal["item"],
+            journal["name"],
+            None,
+            None,
+            True,
+            RESULT_UNDONE,
+            scanner,
+            self.mode,
+            stock,
+            quantity=abs(journal["delta"]) or 1,
+        )
+
     async def _process(
         self, barcode: str, scanner: str | None, mode: str
     ) -> ScanResult:
@@ -529,6 +692,14 @@ class ScanProcessor:
         if known:
             self._schedule_ai_category(barcode)
         quantity = self._take_quantity()
+        journal: dict[str, Any] = {
+            "barcode": barcode,
+            "name": name,
+            "item": None,
+            "delta": 0,
+            "list_added": None,
+            "at": time.monotonic(),
+        }
 
         def result(
             code: str, item: str | None = None, stock: int | None = None
@@ -569,6 +740,8 @@ class ScanProcessor:
             if storage := self._opt(CONF_STORAGE, None):
                 self._db.set_storage(barcode, storage)
             stock = self._db.change_stock(barcode, quantity)
+            journal.update(item=item, delta=quantity)
+            self._journal = journal
             if known:
                 self.schedule_ai_shelf(barcode)
             if self._opt(CONF_COMPLETE_ON_RESTOCK, DEFAULT_COMPLETE_ON_RESTOCK):
@@ -582,6 +755,8 @@ class ScanProcessor:
         if self.pantry_enabled and self._db.get(barcode).get("stock") is not None:
             entry = self._db.get(barcode)
             stock = self._db.change_stock(barcode, -quantity)
+            journal.update(item=item, delta=-quantity)
+            self._journal = journal
             min_stock = entry.get("min_stock")
             if min_stock is None:
                 min_stock = int(self._opt(CONF_DEFAULT_MIN_STOCK, DEFAULT_MIN_STOCK))
@@ -611,6 +786,8 @@ class ScanProcessor:
         except (HomeAssistantError, ValueError) as err:
             _LOGGER.error("Could not add %s to %s: %s", item, self.todo_entity, err)
             return result(RESULT_ERROR, item, stock)
+        journal.update(item=item, list_added=list_text)
+        self._journal = journal
         if not known:
             self._db.set_list_item(barcode, item)
         _LOGGER.info("Added %s (%s) to %s", item, barcode, self.todo_entity)

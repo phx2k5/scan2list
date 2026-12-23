@@ -1,3 +1,10 @@
+## Scan2List 0.10.0 – Mengen-Codes, Rückgängig, Info
+
+- Neue Steuerungsbarcodes zum Ausdrucken: `S2L-QTY-2`, `S2L-QTY-6`, `S2L-QTY-12` (Menge für den nächsten Scan), `S2L-UNDO` (letzte Buchung rückgängig: Bestand und neu angelegter Listeneintrag) und `S2L-INFO` (nächstes Produkt nur anzeigen, ohne Buchung).
+- Mengen-Codes funktionieren auch ohne Vorratsverwaltung.
+- Das Info-Ergebnis erscheint als Benachrichtigung und als Ereignis `scan2list_info`.
+- README: Zahl-Entität „Menge nächster Scan“ für Alexa freigeben (laut Home-Assistant-Dokumentation unterstützt).
+
 ## Scan2List 0.9.0 – Haltbarkeit per KI
 
 - Optional (gewählte `ai_task`-Entität, z. B. Gemini): Haltbarkeit pro Produkt und Lagerort einmal schätzen lassen, gespeichert, mit 10 % Puffer. Priorität: eigener Wert, KI, eingebaute Tabelle. Ohne KI unverändert.

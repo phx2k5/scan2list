@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "scan2list"
-VERSION: Final = "0.9.0"
+VERSION: Final = "0.10.0"
 
 # Config entry keys
 CONF_TODO_ENTITY: Final = "todo_entity"
@@ -66,6 +66,19 @@ CONTROL_CODES: Final = {
     "S2L-RESTOCK": MODE_RESTOCK,
     "S2L-LOCK": MODE_LOCKED,
 }
+# Printable commands that are not mode switches (value = label key for the panel).
+QUANTITY_CODES: Final = {"S2L-QTY-2": 2, "S2L-QTY-6": 6, "S2L-QTY-12": 12}
+CODE_UNDO: Final = "S2L-UNDO"
+CODE_INFO: Final = "S2L-INFO"
+ACTION_LABELS: Final = {
+    "S2L-QTY-2": "qty2",
+    "S2L-QTY-6": "qty6",
+    "S2L-QTY-12": "qty12",
+    CODE_UNDO: "undo",
+    CODE_INFO: "info",
+}
+INFO_WINDOW: Final = 60  # seconds the info code stays armed
+UNDO_WINDOW: Final = 600  # seconds a booking can still be undone
 DEFAULT_MODE_TIMEOUT: Final = 10
 
 DEFAULT_PERSISTENT_NOTIFICATION: Final = True

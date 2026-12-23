@@ -41,6 +41,7 @@ from .api import OpenFactsClient
 from .barcode import normalize
 from .categories import CATEGORIES, valid_rule
 from .const import (
+    ACTION_LABELS,
     ATTR_BARCODE,
     ATTR_BRAND,
     ATTR_CATEGORY,
@@ -255,7 +256,7 @@ def ws_products(
             "frontend_version": VERSION,
             "default_min_stock": default_min,
             "categories": list(CATEGORIES),
-            "control_codes": CONTROL_CODES,
+            "control_codes": {**CONTROL_CODES, **ACTION_LABELS},
             "scanners": [
                 {
                     "entry_id": p.entry.entry_id,
