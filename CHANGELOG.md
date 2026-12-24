@@ -1,3 +1,8 @@
+## Scan2List 0.10.1 – Ansage nach dem Scan
+
+- Neue Option „Ergebnis per Echo ansagen“ (Notify-Entität aus Alexa Devices): nach jedem Scan ein kurzer Satz wie „Milch, jetzt 3“. Läuft im Hintergrund und verzögert den Scan nicht.
+- Anleitung im README.
+
 ## Scan2List 0.10.0 – Mengen-Codes, Rückgängig, Info
 
 - Neue Steuerungsbarcodes zum Ausdrucken: `S2L-QTY-2`, `S2L-QTY-6`, `S2L-QTY-12` (Menge für den nächsten Scan), `S2L-UNDO` (letzte Buchung rückgängig: Bestand und neu angelegter Listeneintrag) und `S2L-INFO` (nächstes Produkt nur anzeigen, ohne Buchung).

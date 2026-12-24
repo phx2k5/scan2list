@@ -33,14 +33,16 @@
               "media_player": "Speaker for the confirmation sound",
               "sound_ok": "Sound: OK",
               "sound_unknown": "Sound: unknown product",
-              "sound_error": "Sound: error"
+              "sound_error": "Sound: error",
+              "announce_entity": "Speak result on an Echo"
             },
             "data_description": {
               "notify_targets": "Notify services for unknown products, e.g. notify.mobile_app_phone.",
               "media_player": "Any media player, e.g. a smart speaker. Empty = no sound.",
               "sound_ok": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
               "sound_unknown": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
-              "sound_error": "Optional URL or media-source:// of your own sound. Empty = built-in sound."
+              "sound_error": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
+              "announce_entity": "A notify entity of an Echo (Alexa Devices), e.g. ..._speak. After each scan a short sentence is spoken, e.g. 'Milk, now 3'. Empty = silent."
             }
           },
           "pantry": {
@@ -102,14 +104,16 @@
               "media_player": "Speaker for the confirmation sound",
               "sound_ok": "Sound: OK",
               "sound_unknown": "Sound: unknown product",
-              "sound_error": "Sound: error"
+              "sound_error": "Sound: error",
+              "announce_entity": "Speak result on an Echo"
             },
             "data_description": {
               "notify_targets": "Notify services for unknown products, e.g. notify.mobile_app_phone.",
               "media_player": "Any media player, e.g. a smart speaker. Empty = no sound.",
               "sound_ok": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
               "sound_unknown": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
-              "sound_error": "Optional URL or media-source:// of your own sound. Empty = built-in sound."
+              "sound_error": "Optional URL or media-source:// of your own sound. Empty = built-in sound.",
+              "announce_entity": "A notify entity of an Echo (Alexa Devices), e.g. ..._speak. After each scan a short sentence is spoken, e.g. 'Milk, now 3'. Empty = silent."
             }
           },
           "pantry": {

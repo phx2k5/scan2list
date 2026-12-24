@@ -198,3 +198,58 @@ def build_report(
             )
         )
     return " ".join(sentences), len(tracked)
+
+
+def scan_phrase(result: Any, language: str) -> str | None:
+    """One short sentence to speak after a scan, or None to stay silent."""
+    de = language.startswith("de")
+    name = result.product_name or result.item
+    code = result.result
+    stock = result.stock
+    if code == "restocked" and name:
+        return f"{name}, jetzt {stock}" if de else f"{name}, now {stock}"
+    if code == "in_stock" and name:
+        return f"{name}, noch {stock}" if de else f"{name}, {stock} left"
+    if code == "added" and name:
+        if not result.known:
+            return (
+                "Unbekanntes Produkt auf der Liste" if de else "Unknown product added"
+            )
+        if stock is not None:
+            return (
+                f"{name}, noch {stock}, auf der Liste"
+                if de
+                else f"{name}, {stock} left, added to the list"
+            )
+        return f"{name} auf der Liste" if de else f"{name} added to the list"
+    if code == "already_on_list" and name:
+        return (
+            f"{name} steht schon auf der Liste"
+            if de
+            else f"{name} is already on the list"
+        )
+    if code == "undone":
+        return (
+            f"Rückgängig: {name}" if de and name else ("Rückgängig" if de else "Undone")
+        )
+    if code == "nothing_to_undo":
+        return "Nichts rückgängig zu machen" if de else "Nothing to undo"
+    if code == "info" and result.item:
+        return result.item
+    if code == "quantity_set":
+        return f"Menge {result.quantity}" if de else f"Quantity {result.quantity}"
+    if code == "mode_changed":
+        names = {
+            "consume": ("Verbrauchen", "Use up"),
+            "restock": ("Einlagern", "Restock"),
+            "locked": ("Gesperrt", "Locked"),
+        }
+        label = names.get(result.mode)
+        return label[0 if de else 1] if label else None
+    if code == "mode_locked":
+        return "Scanner gesperrt" if de else "Scanner locked"
+    if code == "error":
+        return "Fehler beim Scannen" if de else "Scan error"
+    if code == "not_a_product":
+        return "Kein Produktbarcode" if de else "Not a product barcode"
+    return None

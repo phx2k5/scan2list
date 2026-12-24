@@ -26,6 +26,7 @@ from .const import (
     ALL_SOURCES,
     CODE_INFO,
     CODE_UNDO,
+    CONF_ANNOUNCE_ENTITY,
     CONF_COMPLETE_ON_RESTOCK,
     CONF_DEFAULT_MIN_STOCK,
     CONF_DEVICE_FILTER,
@@ -77,6 +78,7 @@ from .const import (
     UNKNOWN_TITLE,
 )
 from .products import ProductDatabase
+from .report import scan_phrase
 from .shelf_life import days_left, storage_of
 
 _LOGGER = logging.getLogger(__name__)
@@ -376,6 +378,7 @@ class ScanProcessor:
                 result = await self._handle_product(barcode, scanner, mode)
             self._publish(result)
         await self._play_sound(result)
+        self._announce(result)
         return result
 
     async def _handle_product(
@@ -885,6 +888,30 @@ class ScanProcessor:
         except NoURLAvailableError:
             return None
         return f"{base}{SOUNDS_URL}/{DEFAULT_SOUND_FILES[key]}"
+
+    def _announce(self, result: ScanResult) -> None:
+        """Speak a short sentence on an Echo (never delays the scan)."""
+        entity = self._opt(CONF_ANNOUNCE_ENTITY, None)
+        if not entity:
+            return
+        text = scan_phrase(result, self.language)
+        if not text:
+            return
+
+        async def speak() -> None:
+            try:
+                await self.hass.services.async_call(
+                    "notify",
+                    "send_message",
+                    {"entity_id": entity, "message": text},
+                    blocking=True,
+                )
+            except (HomeAssistantError, ValueError) as err:
+                _LOGGER.warning("Could not announce on %s: %s", entity, err)
+
+        self.entry.async_create_background_task(
+            self.hass, speak(), f"{DOMAIN}_announce"
+        )
 
     async def _play_sound(self, result: ScanResult) -> None:
         player = self._opt(CONF_MEDIA_PLAYER, None)

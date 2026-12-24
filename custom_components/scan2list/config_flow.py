@@ -13,6 +13,7 @@ from homeassistant.helpers import selector
 
 from .const import (
     ALL_SOURCES,
+    CONF_ANNOUNCE_ENTITY,
     CONF_COMPLETE_ON_RESTOCK,
     CONF_DEFAULT_MIN_STOCK,
     CONF_DEVICE_FILTER,
@@ -100,6 +101,9 @@ def _feedback_schema(hass: HomeAssistant, values: dict[str, Any]) -> vol.Schema:
             ): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="media_player")
             ),
+            vol.Optional(
+                CONF_ANNOUNCE_ENTITY, description=_suggested(values, CONF_ANNOUNCE_ENTITY)
+            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="notify")),
             **{
                 vol.Optional(key, description=_suggested(values, key)): (
                     selector.TextSelector()
@@ -240,7 +244,7 @@ def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
         for key in keys:
             if key in sub:
                 data[key] = sub[key]
-    for key in (CONF_MEDIA_PLAYER, CONF_SOUND_OK, CONF_SOUND_UNKNOWN, CONF_SOUND_ERROR):
+    for key in (CONF_ANNOUNCE_ENTITY, CONF_MEDIA_PLAYER, CONF_SOUND_OK, CONF_SOUND_UNKNOWN, CONF_SOUND_ERROR):
         data[key] = (data.get(key) or "").strip() or None
     data["ai_task_entity"] = data.get("ai_task_entity") or None
     data[CONF_NOTIFY_TARGETS] = list(data.get(CONF_NOTIFY_TARGETS) or [])

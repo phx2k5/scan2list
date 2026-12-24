@@ -66,3 +66,24 @@ async def test_info_scan_does_not_book(
     assert await _items(hass) == []
     # info is used up: the next scan books again
     assert (await _scan(hass, MILK))["result"] != "info"
+
+
+async def test_announce_after_scan(hass: HomeAssistant, shopping_list, milk) -> None:
+    from pytest_homeassistant_custom_component.common import async_mock_service
+
+    calls = async_mock_service(hass, "notify", "send_message")
+    hass.config.language = "de"
+    await _setup(
+        hass,
+        pantry_enabled=True,
+        duplicate_window=0,
+        announce_entity="notify.kuche_echo_speak",
+    )
+    await _scan(hass, "S2L-RESTOCK")
+    await _scan(hass, "S2L-QTY-2")
+    await _scan(hass, MILK)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    messages = [c.data["message"] for c in calls]
+    assert "Einlagern" in messages
+    assert "Milch, jetzt 2" in messages
+    assert calls[0].data["entity_id"] == "notify.kuche_echo_speak"

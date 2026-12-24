@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "scan2list"
-VERSION: Final = "0.10.0"
+VERSION: Final = "0.10.1"
 
 # Config entry keys
 CONF_TODO_ENTITY: Final = "todo_entity"
@@ -21,6 +21,7 @@ CONF_FEEDBACK: Final = "feedback"
 CONF_NOTIFY_TARGETS: Final = "notify_targets"
 CONF_PERSISTENT_NOTIFICATION: Final = "persistent_notification"
 CONF_MEDIA_PLAYER: Final = "media_player"
+CONF_ANNOUNCE_ENTITY: Final = "announce_entity"
 CONF_SOUND_OK: Final = "sound_ok"
 CONF_SOUND_UNKNOWN: Final = "sound_unknown"
 CONF_SOUND_ERROR: Final = "sound_error"
@@ -42,6 +43,7 @@ SECTIONS: Final = {
         CONF_NOTIFY_TARGETS,
         CONF_PERSISTENT_NOTIFICATION,
         CONF_MEDIA_PLAYER,
+        CONF_ANNOUNCE_ENTITY,
         CONF_SOUND_OK,
         CONF_SOUND_UNKNOWN,
         CONF_SOUND_ERROR,

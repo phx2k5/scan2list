@@ -33,14 +33,16 @@
               "media_player": "Lautsprecher für den Bestätigungston",
               "sound_ok": "Ton: OK",
               "sound_unknown": "Ton: unbekanntes Produkt",
-              "sound_error": "Ton: Fehler"
+              "sound_error": "Ton: Fehler",
+              "announce_entity": "Ergebnis per Echo ansagen"
             },
             "data_description": {
               "notify_targets": "Notify-Dienste für unbekannte Produkte, z. B. notify.mobile_app_handy.",
               "media_player": "Beliebiger Mediaplayer, z. B. ein Smart Speaker. Leer = kein Ton.",
               "sound_ok": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
               "sound_unknown": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
-              "sound_error": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton."
+              "sound_error": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
+              "announce_entity": "Notify-Entität eines Echos (Alexa Devices), z. B. …_speak. Nach jedem Scan wird ein kurzer Satz gesprochen, z. B. „Milch, jetzt 3“. Leer = keine Ansage."
             }
           },
           "pantry": {
@@ -102,14 +104,16 @@
               "media_player": "Lautsprecher für den Bestätigungston",
               "sound_ok": "Ton: OK",
               "sound_unknown": "Ton: unbekanntes Produkt",
-              "sound_error": "Ton: Fehler"
+              "sound_error": "Ton: Fehler",
+              "announce_entity": "Ergebnis per Echo ansagen"
             },
             "data_description": {
               "notify_targets": "Notify-Dienste für unbekannte Produkte, z. B. notify.mobile_app_handy.",
               "media_player": "Beliebiger Mediaplayer, z. B. ein Smart Speaker. Leer = kein Ton.",
               "sound_ok": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
               "sound_unknown": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
-              "sound_error": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton."
+              "sound_error": "Optional URL oder media-source:// eines eigenen Tons. Leer = eingebauter Ton.",
+              "announce_entity": "Notify-Entität eines Echos (Alexa Devices), z. B. …_speak. Nach jedem Scan wird ein kurzer Satz gesprochen, z. B. „Milch, jetzt 3“. Leer = keine Ansage."
             }
           },
           "pantry": {
