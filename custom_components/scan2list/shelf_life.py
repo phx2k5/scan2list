@@ -7,6 +7,7 @@ user sets always wins.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from statistics import median
 from typing import Any
@@ -53,28 +54,106 @@ STORAGE_DEFAULT: dict[str, str] = {
     "frozen": "freezer",
 }
 
-# (keywords in the product name, days); first match wins, checked before category.
-_KEYWORDS: tuple[tuple[tuple[str, ...], int], ...] = (
-    (("h-milch", "haltbare milch", "uht"), 120),
-    (("hartkäse", "parmesan", "grana", "bergkäse", "gouda am stück"), 60),
-    (("joghurt", "yoghurt", "quark", "skyr"), 18),
-    (("sahne", "schmand", "creme fraiche", "crème fraîche"), 14),
-    (("frischkäse",), 21),
-    (("butter",), 60),
-    (("eier",), 28),
-    (("hack", "gehackt", "geschnetzelt"), 2),
-    (("salami", "hartwurst", "landjäger", "kabanos"), 45),
-    (("schinken", "aufschnitt", "wurst", "leberkäse"), 7),
-    (("lachs", "fisch", "forelle", "garnelen"), 3),
-    (("salat", "spinat", "pilze", "champignons", "beeren", "erdbeer"), 4),
-    (("banane", "tomate", "gurke", "paprika", "zucchini"), 6),
-    (("kartoffel", "zwiebel", "knoblauch", "karotte", "möhre", "apfel"), 30),
-    (("brot", "brötchen", "toast", "kuchen"), 5),
-    (
-        ("konserve", "dose", "passierte", "nudeln", "reis", "mehl", "zucker", "linsen"),
+# Rules for room/fridge storage, first match wins:
+# (words, days, only_categories, skipped_categories)
+# A word matches a whole word or the END of a German compound ("Schlagsahne",
+# "Fruchtjoghurt"); a trailing "*" also matches the start ("Hack*" -> Hackfleisch).
+# Words with a space or hyphen match anywhere in the name.
+_FRIDGE = {"dairy", "meat_fish", "fruit_veg", "bakery", "frozen"}
+_Rule = tuple[
+    tuple[str, ...], int, "frozenset[str | None] | None", "frozenset[str | None] | None"
+]
+
+
+def _rule(words: tuple[str, ...], days: int, only=None, skip=None) -> _Rule:
+    return (
+        words,
+        days,
+        None if only is None else frozenset(only),
+        None if skip is None else frozenset(skip),
+    )
+
+
+_KEYWORDS: tuple[_Rule, ...] = (
+    _rule(("h-milch", "haltbare milch", "uht"), 120),
+    _rule(
+        (
+            "thunfisch",
+            "sardine",
+            "sardinen",
+            "makrele",
+            "hering",
+            "konserve",
+            "ravioli",
+        ),
         540,
     ),
+    _rule(("knäckebrot", "zwieback", "cracker", "reiswaffel", "reiswaffeln"), 180),
+    _rule(("hartkäse*", "parmesan", "grana*", "bergkäse", "gouda am stück"), 60),
+    _rule(("joghurt", "yoghurt", "quark", "skyr"), 18),
+    _rule(("sahne", "schmand", "creme fraiche", "crème fraîche"), 14),
+    _rule(("frischkäse",), 21),
+    _rule(("buttermilch",), 14),
+    _rule(("butter",), 60, only={None, "dairy"}),
+    _rule(("eier",), 28),
+    _rule(("hack*", "gehackt*", "geschnetzelt*", "mett"), 2),
+    _rule(("salami", "hartwurst", "landjäger", "kabanos"), 45),
+    _rule(("schinken", "aufschnitt", "wurst", "leberkäse"), 7),
+    _rule(("lachs", "fisch", "forelle", "garnelen"), 3),
+    _rule(("salat", "spinat", "pilze", "champignons", "beeren", "erdbeer*"), 4),
+    _rule(
+        ("banane", "bananen", "tomate", "tomaten", "gurke", "paprika", "zucchini"), 6
+    ),
+    _rule(
+        (
+            "kartoffel",
+            "kartoffeln",
+            "zwiebel",
+            "zwiebeln",
+            "knoblauch",
+            "karotte",
+            "karotten",
+            "möhre",
+            "möhren",
+            "apfel",
+            "äpfel",
+        ),
+        30,
+    ),
+    _rule(("brot", "brötchen", "toast", "kuchen"), 5, only={None, "bakery"}),
+    _rule(("milchreis", "grießbrei", "pudding"), 21, only={"dairy"}),
+    _rule(
+        ("nudeln", "reis", "mehl", "zucker", "linsen", "passierte", "dose"),
+        540,
+        skip=_FRIDGE,
+    ),
 )
+
+
+def _tokens(text: str) -> list[str]:
+    return re.findall(r"[a-zäöüß0-9]+", text)
+
+
+def _word_matches(word: str, text: str, tokens: list[str]) -> bool:
+    if " " in word or "-" in word:
+        return word in text
+    if word.endswith("*"):
+        stem = word[:-1]
+        return any(token.startswith(stem) for token in tokens)
+    return any(token == word or token.endswith(word) for token in tokens)
+
+
+def _keyword_days(category: str | None, name: str) -> int | None:
+    text = name.casefold()
+    tokens = _tokens(text)
+    for words, days, only, skip in _KEYWORDS:
+        if only is not None and category not in only:
+            continue
+        if skip is not None and category in skip:
+            continue
+        if any(_word_matches(word, text, tokens) for word in words):
+            return days
+    return None
 
 
 def storage_of(item: dict[str, Any]) -> str:
@@ -95,9 +174,8 @@ def estimate_days(
             if any(word in text for word in words):
                 return days
         return FREEZER_DAYS.get(category or "other", FREEZER_DAYS["other"])
-    for words, days in _KEYWORDS:
-        if any(word in text for word in words):
-            return days
+    if (days := _keyword_days(category, name or "")) is not None:
+        return days
     return DEFAULT_DAYS.get(category or "other", DEFAULT_DAYS["other"])
 
 

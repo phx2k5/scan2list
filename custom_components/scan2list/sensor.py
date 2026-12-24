@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 
 from . import Scan2ListConfigEntry
 from .const import (
@@ -85,6 +87,10 @@ class PantrySensor(Scan2ListEntity, SensorEntity):
             self.async_on_remove(
                 async_dispatcher_connect(self.hass, signal, self._refresh)
             )
+        # shelf life runs out with time, not only on scans
+        self.async_on_remove(
+            async_track_time_interval(self.hass, self._refresh, timedelta(hours=1))
+        )
 
     @callback
     def _refresh(self, *_: Any) -> None:

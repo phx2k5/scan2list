@@ -132,3 +132,27 @@ async def test_ai_shelf_asked_once_per_storage(
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len([c for c in calls if c.data["task_name"] == "Scan2List shelf life"]) == 2
     assert db.get(MILK)["ai_shelf"] == {"fridge": 10, "freezer": 10}
+
+
+def test_keyword_matching_uses_word_ends() -> None:
+    assert sl.estimate_days("dairy", "Milchreis", "fridge") == 21
+    assert sl.estimate_days("dairy", "Buttermilch", "fridge") == 14
+    assert sl.estimate_days("pantry", "Erdnussbutter", "pantry") == 365
+    assert sl.estimate_days("snacks_sweets", "Reiswaffeln", "pantry") == 180
+    assert sl.estimate_days("meat_fish", "Zwiebelmett", "fridge") == 2
+    assert sl.estimate_days("drinks", "Apfelsaft", "pantry") == 180
+    assert sl.estimate_days("meat_fish", "Thunfisch in Öl", "fridge") == 540
+    assert sl.estimate_days("pantry", "Basmati Reis", "pantry") == 540
+
+
+async def test_undo_restores_real_stock(hass: HomeAssistant, shopping_list, milk) -> None:
+    await _setup(hass, pantry_enabled=True, duplicate_window=0)
+    await _call(hass, "scan", {"barcode": MILK, "mode": "restock"}, response=True)
+    await _call(hass, "scan", {"barcode": MILK, "mode": "restock"}, response=True)
+    assert hass.data["scan2list"].db.get(MILK)["stock"] == 2
+    await _call(hass, "set_quantity", {"quantity": 6})
+    await _call(hass, "scan", {"barcode": MILK}, response=True)  # only 2 can be used
+    assert hass.data["scan2list"].db.get(MILK)["stock"] == 0
+    res = await _call(hass, "scan", {"barcode": "S2L-UNDO"}, response=True)
+    assert res["result"] == "undone"
+    assert hass.data["scan2list"].db.get(MILK)["stock"] == 2

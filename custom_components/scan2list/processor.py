@@ -742,8 +742,9 @@ class ScanProcessor:
         if mode == MODE_RESTOCK:
             if storage := self._opt(CONF_STORAGE, None):
                 self._db.set_storage(barcode, storage)
+            before = (self._db.get(barcode) or {}).get("stock") or 0
             stock = self._db.change_stock(barcode, quantity)
-            journal.update(item=item, delta=quantity)
+            journal.update(item=item, delta=stock - before)
             self._journal = journal
             if known:
                 self.schedule_ai_shelf(barcode)
@@ -757,8 +758,9 @@ class ScanProcessor:
         stock = None
         if self.pantry_enabled and self._db.get(barcode).get("stock") is not None:
             entry = self._db.get(barcode)
+            before = entry.get("stock") or 0
             stock = self._db.change_stock(barcode, -quantity)
-            journal.update(item=item, delta=-quantity)
+            journal.update(item=item, delta=stock - before)
             self._journal = journal
             min_stock = entry.get("min_stock")
             if min_stock is None:

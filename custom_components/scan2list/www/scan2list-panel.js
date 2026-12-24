@@ -4,7 +4,7 @@ const TXT = {
   de: {
     title: "Scan2List", settings: "Einstellungen", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
     empty: "Noch nichts.", nameIt: "Name vergeben", save: "Speichern", track: "Bestand führen",
-    low: "knapp", aiNote: "KI-Schätzung, 10 % Puffer abgezogen", storages: { fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" }, storage: "Lagerort", frozen: "Eingefroren", inFreezer: "❄ Gefrierer", soon: "bald ablaufen (Schätzung)", soonOnly: "Bald ablaufen", daysLeft: "ca. {n} Tage übrig", overdue: "Schätzung überschritten", shelf: "Haltbarkeit in Tagen (leer = Schätzung: {n})", typical: "meist nach {n} Tagen verbraucht", min: "Min", times: "× gescannt", noPantry: "Vorratsverwaltung ist in den Scanner-Optionen ausgeschaltet.",
+    low: "knapp", aiNote: "KI-Schätzung, 10 % Puffer abgezogen", storages: { fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" }, storage: "Lagerort", frozen: "Eingefroren", inFreezer: "❄ Gefrierer", soon: "bald ablaufen (Schätzung)", soonOnly: "Bald ablaufen", firstOnly: "Zuerst verbrauchen", daysLeft: "ca. {n} Tage übrig", overdue: "Schätzung überschritten", shelf: "Haltbarkeit in Tagen (leer = Schätzung: {n})", typical: "meist nach {n} Tagen verbraucht", min: "Min", times: "× gescannt", noPantry: "Vorratsverwaltung ist in den Scanner-Optionen ausgeschaltet.",
     locked: "Gesperrt", qty2: "Menge 2x (nächster Scan)", qty6: "Menge 6x (nächster Scan)", qty12: "Menge 12x (nächster Scan)", undo: "Rückgängig (letzte Buchung)", info: "Info (nächstes Produkt, ohne Buchung)", codes: "Steuerungsbarcodes", print: "Drucken", download: "Herunterladen", closeCodes: "Schließen", codeHint: "Erst den Modus oder die Menge scannen, dann das Produkt. Sperren beendet die Buchung sofort. Rückgängig macht die letzte Buchung zurück, Info zeigt das nächste Produkt ohne Buchung.", safety: "Sicherheitsmodus", everyday: "Alltagsmodus", timeout: "Rückwechsel nach", remaining: "Noch", scanners: "Scanner", mode: "Modus", consume: "Verbrauchen", restock: "Einlagern", edit: "Mindestbestand",
     products: "Produkte", search: "Suchen…", all: "Alle", lowOnly: "Knapp", editTitle: "Produkt bearbeiten",
     rule: "Lernregel (optional, Wort/Phrase aus Produktname, keine reine Marke)",
@@ -18,7 +18,7 @@ const TXT = {
   en: {
     title: "Scan2List", settings: "Settings", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
     empty: "Nothing yet.", nameIt: "Give a name", save: "Save", track: "Track stock",
-    low: "low", aiNote: "AI estimate, 10 % buffer deducted", storages: { fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" }, storage: "Storage", frozen: "Frozen", inFreezer: "❄ Freezer", soon: "expires soon (estimate)", soonOnly: "Expiring", daysLeft: "about {n} days left", overdue: "Estimate exceeded", shelf: "Shelf life in days (empty = estimate: {n})", typical: "usually used up after {n} days", min: "Min", times: "× scanned", noPantry: "Pantry is turned off in the scanner options.",
+    low: "low", aiNote: "AI estimate, 10 % buffer deducted", storages: { fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" }, storage: "Storage", frozen: "Frozen", inFreezer: "❄ Freezer", soon: "expires soon (estimate)", soonOnly: "Expiring", firstOnly: "Use first", daysLeft: "about {n} days left", overdue: "Estimate exceeded", shelf: "Shelf life in days (empty = estimate: {n})", typical: "usually used up after {n} days", min: "Min", times: "× scanned", noPantry: "Pantry is turned off in the scanner options.",
     locked: "Locked", qty2: "Quantity 2x (next scan)", qty6: "Quantity 6x (next scan)", qty12: "Quantity 12x (next scan)", undo: "Undo (last booking)", info: "Info (next product, no booking)", codes: "Control barcodes", print: "Print", download: "Download", closeCodes: "Close", codeHint: "Scan the mode first, then the products. Lock stops booking immediately.", safety: "Safety mode", everyday: "Everyday mode", timeout: "Reset after", remaining: "Remaining", scanners: "Scanners", mode: "Mode", consume: "Use up", restock: "Restock", edit: "Minimum stock",
     products: "Products", search: "Search…", all: "All", lowOnly: "Low", editTitle: "Edit product",
     rule: "Learning rule (optional, word/phrase from product name, not just a brand)",
@@ -34,6 +34,7 @@ const TXT = {
 const SET_TXT = {
   de: {
     save: "Speichern", saved: "Gespeichert, der Scanner lädt neu.", more: "Töne und Benachrichtigungsziele findest du unter Einstellungen → Geräte & Dienste → Scan2List → Konfigurieren.",
+    restart: "Bitte Home Assistant einmal vollständig neu starten (Einstellungen → System → Neustart). Die Integration wurde aktualisiert, das Backend kennt diesen Befehl noch nicht.", loadFailed: "Einstellungen konnten nicht geladen werden",
     none: "Keine Scanner eingerichtet.", off: "– aus –", adminOnly: "Einstellungen ändern darf nur ein Administrator.",
     groups: { list: "Einkaufsliste", feedback: "Rückmeldung", ai: "KI (optional)", pantry: "Vorrat" },
     fields: {
@@ -58,6 +59,7 @@ const SET_TXT = {
   },
   en: {
     save: "Save", saved: "Saved, the scanner reloads.", more: "Sounds and notification targets are under Settings → Devices & services → Scan2List → Configure.",
+    restart: "Please fully restart Home Assistant once (Settings → System → Restart). The integration was updated and the backend does not know this command yet.", loadFailed: "Could not load settings",
     none: "No scanners set up.", off: "– off –", adminOnly: "Only an administrator can change settings.",
     groups: { list: "Shopping list", feedback: "Feedback", ai: "AI (optional)", pantry: "Pantry" },
     fields: {
@@ -278,7 +280,9 @@ class Scan2ListPanel extends HTMLElement {
       this._renderSettings();
     } catch (err) {
       const lang = ((this._hass && this._hass.language) || "en").split("-")[0];
-      box.textContent = (SET_TXT[lang] || SET_TXT.en).adminOnly + " (" + ((err && err.message) || err) + ")";
+      const T = SET_TXT[lang] || SET_TXT.en;
+      const code = err && err.code;
+      box.textContent = code === "unknown_command" ? T.restart : code === "unauthorized" ? T.adminOnly : T.loadFailed + " (" + ((err && err.message) || err) + ")";
     }
   }
 
@@ -414,6 +418,7 @@ class Scan2ListPanel extends HTMLElement {
     };
     chip("all", t.all);
     if (pantryOn) chip("low", `${t.lowOnly} (${named.filter(isLow).length})`);
+    if (pantryOn && named.some((p) => p.days_left !== null && p.days_left !== undefined)) chip("first", t.firstOnly);
     if (pantryOn && named.some((p) => p.expiring)) chip("soon", `${t.soonOnly} (${named.filter((p) => p.expiring).length})`);
     cats.sort((a, b) => this._catName(a).localeCompare(this._catName(b)));
     cats.forEach((c) => chip("cat:" + c, this._catName(c)));
@@ -423,6 +428,7 @@ class Scan2ListPanel extends HTMLElement {
       .filter((p) => {
         if (this._filter === "low" && !isLow(p)) return false;
         if (this._filter === "soon" && !p.expiring) return false;
+        if (this._filter === "first" && (p.days_left === null || p.days_left === undefined)) return false;
         if (this._filter.startsWith("cat:") && p.category !== this._filter.slice(4)) return false;
         if (!q) return true;
         const hay = [p.name, p.brand, p.location, this._catName(p.category), ...(p.barcodes || [p.barcode])]
@@ -431,7 +437,10 @@ class Scan2ListPanel extends HTMLElement {
           .toLowerCase();
         return hay.includes(q);
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) =>
+        this._filter === "first" || this._filter === "soon"
+          ? (a.days_left ?? 9999) - (b.days_left ?? 9999) || a.name.localeCompare(b.name)
+          : a.name.localeCompare(b.name));
 
     const box = this.querySelector("#pantry");
     box.replaceChildren();
@@ -440,6 +449,10 @@ class Scan2ListPanel extends HTMLElement {
       p.className = "sub";
       p.textContent = t.empty;
       box.append(p);
+      return;
+    }
+    if (this._filter === "first" || this._filter === "soon") {
+      list.forEach((p) => box.append(this._productRow(p, defMin, pantryOn, isLow(p))));
       return;
     }
     const groups = new Map();

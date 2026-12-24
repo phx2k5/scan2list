@@ -1,3 +1,11 @@
+## Scan2List 0.11.1 – Genauere Schätzung und Korrekturen
+
+- Haltbarkeits-Schätzung erkennt Wörter jetzt am Wortende zusammengesetzter Begriffe und beachtet die Kategorie: „Milchreis“ (gekühlt), „Buttermilch“, „Zwiebelmett“, „Reiswaffeln“, „Apfelsaft“ und „Thunfisch“ bekommen sinnvolle Werte statt falscher.
+- Rückgängig stellt jetzt den tatsächlich vorherigen Bestand her, auch wenn mehr verbraucht werden sollte als da war.
+- Der Sensor „Bald abgelaufen“ rechnet stündlich neu, nicht nur bei Scans.
+- Neuer Filter „Zuerst verbrauchen“ (nach Resttagen sortiert); „Bald ablaufen“ ebenfalls nach Dringlichkeit.
+- Einstellungen-Reiter: klare Meldung, wenn Home Assistant nach einem Update noch neu gestartet werden muss.
+
 ## Scan2List 0.11.0 – Einstellungen auf der Scan2List-Seite
 
 - Neuer Reiter „Einstellungen“ in der Seitenleiste: Einkaufsliste, Doppelscan-Schutz, Ansage per Echo, Lautsprecher, KI-Aufgabe, Vorrat, Lagerort und Sicherheitsmodus je Scanner ändern, ohne in „Geräte & Dienste“ zu wechseln.
