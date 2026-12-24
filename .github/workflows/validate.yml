@@ -32,6 +32,7 @@ jobs:
       - run: node tests/js/ean_decoder.test.js
       - run: node tests/js/shopping_card.test.js
       - run: node tests/js/control_barcodes.test.js
+      - run: node tests/js/expiry_input.test.js
       - run: node --check custom_components/scan2list/www/scan2list-shopping-card.js
       - run: node --check custom_components/scan2list/www/scan2list-card.js
       - run: node --check custom_components/scan2list/www/scan2list-panel.js

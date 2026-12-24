@@ -437,6 +437,20 @@
           "description": "Optional: nur dieser Scanner (Eintrags-ID). Leer = alle Scanner."
         }
       }
+    },
+    "set_expiry": {
+      "name": "MHD setzen",
+      "description": "Trägt das aufgedruckte Mindesthaltbarkeitsdatum für den letzten Einkauf ein (freiwillig). Leer = zurück zur Schätzung.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC."
+        },
+        "expires": {
+          "name": "MHD",
+          "description": "Datum auf der Packung."
+        }
+      }
     }
   },
   "exceptions": {
@@ -460,6 +474,9 @@
     },
     "invalid_category_rule": {
       "message": "Lernregel benötigt eine gültige Kategorie und ein Wort oder eine Phrase aus dem Produktnamen (keine reine Marke)."
+    },
+    "no_stock": {
+      "message": "Für {barcode} ist kein Bestand erfasst."
     }
   }
 }

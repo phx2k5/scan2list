@@ -20,7 +20,7 @@ from .const import (
 )
 from .entity import Scan2ListEntity
 from .processor import ScanResult, signal_scan
-from .shelf_life import days_left, is_expiring
+from .shelf_life import days_left, expiring_qty, is_expiring
 
 MAX_LISTED = 100
 
@@ -151,6 +151,7 @@ class ExpiringSensor(PantrySensor):
                         "barcode": barcode,
                         "name": item.get("name") or barcode,
                         "days_left": days_left(item),
+                        "quantity": expiring_qty(item),
                     }
                 )
         return sorted(rows, key=lambda row: row["days_left"])

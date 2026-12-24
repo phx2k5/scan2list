@@ -12,6 +12,8 @@ from datetime import UTC, datetime
 from statistics import median
 from typing import Any
 
+from . import batches
+
 DEFAULT_DAYS: dict[str, int] = {
     "dairy": 14,
     "meat_fish": 5,
@@ -209,17 +211,18 @@ def typical_hold_days(item: dict[str, Any]) -> int | None:
     return round(median(holds)) if len(holds) >= 2 else None
 
 
-def days_left(item: dict[str, Any], now: datetime | None = None) -> int | None:
-    """Estimated days until it should be used; None if not in stock/unknown."""
-    stocked = item.get("stocked_at")
-    if not stocked or not (item.get("stock") or 0) > 0:
-        return None
+def batch_days_left(
+    item: dict[str, Any], batch: dict[str, Any], now: datetime | None = None
+) -> int | None:
+    """Days left for one purchase: its real date if given, else the estimate."""
+    current = now or datetime.now(UTC)
+    if (expires := batches.expiry_date(batch)) is not None:
+        return (expires - current.date()).days
     try:
-        since = datetime.fromisoformat(stocked)
-    except ValueError:
+        since = datetime.fromisoformat(batch["at"])
+    except (KeyError, ValueError, TypeError):
         return None
-    age = ((now or datetime.now(UTC)) - since).days
-    return shelf_days(item) - age
+    return shelf_days(item) - (current - since).days
 
 
 def warn_window(days: int) -> int:
@@ -227,7 +230,46 @@ def warn_window(days: int) -> int:
     return min(7, max(2, round(days * 0.2)))
 
 
+def batch_info(
+    item: dict[str, Any], now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Per purchase: quantity, days left, real date and whether it is urgent."""
+    rows = []
+    for batch in batches.view(item):
+        left = batch_days_left(item, batch, now)
+        if left is None:
+            continue
+        explicit = batches.expiry_date(batch) is not None
+        window = 3 if explicit else warn_window(shelf_days(item))
+        rows.append(
+            {
+                "qty": batch["qty"],
+                "days_left": left,
+                "expires": batch.get("expires") if explicit else None,
+                "explicit": explicit,
+                "expiring": left <= window,
+            }
+        )
+    return sorted(rows, key=lambda row: row["days_left"])
+
+
+def days_left(item: dict[str, Any], now: datetime | None = None) -> int | None:
+    """Days until the most urgent purchase should be used; None if not in stock."""
+    if not (item.get("stock") or 0) > 0:
+        return None
+    rows = batch_info(item, now)
+    return rows[0]["days_left"] if rows else None
+
+
 def is_expiring(item: dict[str, Any], now: datetime | None = None) -> bool:
-    """True when the estimated shelf life is nearly (or already) over."""
-    left = days_left(item, now)
-    return left is not None and left <= warn_window(shelf_days(item))
+    """True when any purchase is nearly (or already) out of date."""
+    if not (item.get("stock") or 0) > 0:
+        return False
+    return any(row["expiring"] for row in batch_info(item, now))
+
+
+def expiring_qty(item: dict[str, Any], now: datetime | None = None) -> int:
+    """How many pieces are in the urgent purchases."""
+    if not (item.get("stock") or 0) > 0:
+        return 0
+    return sum(row["qty"] for row in batch_info(item, now) if row["expiring"])

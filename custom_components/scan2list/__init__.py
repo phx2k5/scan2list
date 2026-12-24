@@ -92,8 +92,10 @@ from .products import ProductDatabase
 from .report import MODES as REPORT_MODES
 from .report import build_report
 from .shelf_life import (
+    batch_info,
     days_left,
     estimate_days,
+    expiring_qty,
     is_expiring,
     shelf_days,
     shelf_source,
@@ -156,6 +158,12 @@ SET_QUANTITY_SCHEMA = vol.Schema(
     {
         vol.Required("quantity"): vol.All(vol.Coerce(int), vol.Range(min=1, max=99)),
         vol.Optional("entry_id"): cv.string,
+    }
+)
+SET_EXPIRY_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_BARCODE): cv.string,
+        vol.Optional("expires"): vol.Any(None, "", cv.date),
     }
 )
 SET_STORAGE_SCHEMA = vol.Schema(
@@ -283,6 +291,8 @@ def ws_products(
             ),
             "shelf_days_effective": shelf_days(item),
             "days_left": days_left(item),
+            "batches": batch_info(item),
+            "expiring_qty": expiring_qty(item),
             "expiring": is_expiring(item),
             "typical_hold_days": typical_hold_days(item),
             "barcodes": data.db.barcodes_of(barcode),
@@ -526,6 +536,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         for proc in procs:
             proc.set_next_quantity(call.data["quantity"])
 
+    async def _set_expiry(call: ServiceCall) -> None:
+        barcode = normalize(call.data[ATTR_BARCODE])
+        expires = call.data.get("expires")
+        text = expires.isoformat() if expires else None
+        if not db.set_expiry(barcode, text):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_stock",
+                translation_placeholders={"barcode": barcode},
+            )
+        _db_changed()
+
     async def _set_storage(call: ServiceCall) -> None:
         barcode = normalize(call.data[ATTR_BARCODE])
         if not db.get(barcode):
@@ -652,6 +674,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     hass.services.async_register(
         DOMAIN, "set_quantity", _set_quantity, schema=SET_QUANTITY_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, "set_expiry", _set_expiry, schema=SET_EXPIRY_SCHEMA
     )
     hass.services.async_register(
         DOMAIN, "set_storage", _set_storage, schema=SET_STORAGE_SCHEMA

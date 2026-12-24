@@ -115,6 +115,16 @@ set_quantity:
       required: false
       selector:
         text:
+set_expiry:
+  fields:
+    barcode:
+      required: true
+      selector:
+        text:
+    expires:
+      required: false
+      selector:
+        date:
 set_storage:
   fields:
     barcode:

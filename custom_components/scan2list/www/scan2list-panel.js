@@ -4,7 +4,7 @@ const TXT = {
   de: {
     title: "Scan2List", settings: "Einstellungen", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
     empty: "Noch nichts.", nameIt: "Name vergeben", save: "Speichern", track: "Bestand führen",
-    low: "knapp", aiNote: "KI-Schätzung, 10 % Puffer abgezogen", storages: { fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" }, storage: "Lagerort", frozen: "Eingefroren", inFreezer: "❄ Gefrierer", soon: "bald ablaufen (Schätzung)", soonOnly: "Bald ablaufen", firstOnly: "Zuerst verbrauchen", daysLeft: "ca. {n} Tage übrig", overdue: "Schätzung überschritten", shelf: "Haltbarkeit in Tagen (leer = Schätzung: {n})", typical: "meist nach {n} Tagen verbraucht", min: "Min", times: "× gescannt", noPantry: "Vorratsverwaltung ist in den Scanner-Optionen ausgeschaltet.",
+    low: "knapp", aiNote: "KI-Schätzung, 10 % Puffer abgezogen", storages: { fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" }, storage: "Lagerort", frozen: "Eingefroren", inFreezer: "❄ Gefrierer", soon: "bald ablaufen (Schätzung)", mhd: "MHD eintragen", mhdFor: "MHD für den letzten Einkauf", mhdHint: "Tag und Monat genügen, z. B. 1805", mhdUse: "Schätzung nutzen", mhdInvalid: "Datum nicht erkannt", until: "bis {d}", pieces: "Stück", soonOnly: "Bald ablaufen", firstOnly: "Zuerst verbrauchen", daysLeft: "ca. {n} Tage übrig", overdue: "Schätzung überschritten", shelf: "Haltbarkeit in Tagen (leer = Schätzung: {n})", typical: "meist nach {n} Tagen verbraucht", min: "Min", times: "× gescannt", noPantry: "Vorratsverwaltung ist in den Scanner-Optionen ausgeschaltet.",
     locked: "Gesperrt", qty2: "Menge 2x (nächster Scan)", qty6: "Menge 6x (nächster Scan)", qty12: "Menge 12x (nächster Scan)", undo: "Rückgängig (letzte Buchung)", info: "Info (nächstes Produkt, ohne Buchung)", codes: "Steuerungsbarcodes", print: "Drucken", download: "Herunterladen", closeCodes: "Schließen", codeHint: "Erst den Modus oder die Menge scannen, dann das Produkt. Sperren beendet die Buchung sofort. Rückgängig macht die letzte Buchung zurück, Info zeigt das nächste Produkt ohne Buchung.", safety: "Sicherheitsmodus", everyday: "Alltagsmodus", timeout: "Rückwechsel nach", remaining: "Noch", scanners: "Scanner", mode: "Modus", consume: "Verbrauchen", restock: "Einlagern", edit: "Mindestbestand",
     products: "Produkte", search: "Suchen…", all: "Alle", lowOnly: "Knapp", editTitle: "Produkt bearbeiten",
     rule: "Lernregel (optional, Wort/Phrase aus Produktname, keine reine Marke)",
@@ -18,7 +18,7 @@ const TXT = {
   en: {
     title: "Scan2List", settings: "Settings", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
     empty: "Nothing yet.", nameIt: "Give a name", save: "Save", track: "Track stock",
-    low: "low", aiNote: "AI estimate, 10 % buffer deducted", storages: { fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" }, storage: "Storage", frozen: "Frozen", inFreezer: "❄ Freezer", soon: "expires soon (estimate)", soonOnly: "Expiring", firstOnly: "Use first", daysLeft: "about {n} days left", overdue: "Estimate exceeded", shelf: "Shelf life in days (empty = estimate: {n})", typical: "usually used up after {n} days", min: "Min", times: "× scanned", noPantry: "Pantry is turned off in the scanner options.",
+    low: "low", aiNote: "AI estimate, 10 % buffer deducted", storages: { fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" }, storage: "Storage", frozen: "Frozen", inFreezer: "❄ Freezer", soon: "expires soon (estimate)", mhd: "Set best-before", mhdFor: "Best-before for the latest purchase", mhdHint: "Day and month are enough, e.g. 1805", mhdUse: "Use the estimate", mhdInvalid: "Date not recognised", until: "until {d}", pieces: "pcs", soonOnly: "Expiring", firstOnly: "Use first", daysLeft: "about {n} days left", overdue: "Estimate exceeded", shelf: "Shelf life in days (empty = estimate: {n})", typical: "usually used up after {n} days", min: "Min", times: "× scanned", noPantry: "Pantry is turned off in the scanner options.",
     locked: "Locked", qty2: "Quantity 2x (next scan)", qty6: "Quantity 6x (next scan)", qty12: "Quantity 12x (next scan)", undo: "Undo (last booking)", info: "Info (next product, no booking)", codes: "Control barcodes", print: "Print", download: "Download", closeCodes: "Close", codeHint: "Scan the mode first, then the products. Lock stops booking immediately.", safety: "Safety mode", everyday: "Everyday mode", timeout: "Reset after", remaining: "Remaining", scanners: "Scanners", mode: "Mode", consume: "Use up", restock: "Restock", edit: "Minimum stock",
     products: "Products", search: "Search…", all: "All", lowOnly: "Low", editTitle: "Edit product",
     rule: "Learning rule (optional, word/phrase from product name, not just a brand)",
@@ -485,10 +485,15 @@ class Scan2ListPanel extends HTMLElement {
         div.querySelector(".grow").append(badge);
       }
       if (pantryOn && item.days_left !== null && item.days_left !== undefined) {
-        const left = item.days_left;
-        const b2 = document.createElement("span"); b2.className = item.expiring ? "low-badge" : "sub";
-        b2.textContent = left < 0 ? t.overdue : t.daysLeft.replace("{n}", left);
-        if (!item.expiring) b2.style.display = "block";
+        const first = (item.batches || [])[0];
+        const urgent = first ? first.expiring : item.expiring;
+        const b2 = document.createElement("span"); b2.className = urgent ? "low-badge" : "sub";
+        let text;
+        if (first && first.explicit) text = t.until.replace("{d}", (window.Scan2ListExpiry ? window.Scan2ListExpiry.format(first.expires) : first.expires).slice(0, 6));
+        else text = (first ? first.days_left : item.days_left) < 0 ? t.overdue : t.daysLeft.replace("{n}", first ? first.days_left : item.days_left);
+        if (first && (item.batches.length > 1 || first.qty < item.stock)) text = `${first.qty} ${t.pieces}: ${text}`;
+        b2.textContent = text;
+        if (!urgent) b2.style.display = "block";
         div.querySelector(".grow").append(b2);
       }
       if (pantryOn && item.stock > 0 && item.storage_effective === "freezer") {
@@ -516,8 +521,50 @@ class Scan2ListPanel extends HTMLElement {
       if (pantryOn && item.stock > 0 && item.storage_effective !== "freezer") {
         actions.append(btn("mdi:snowflake", () => this._call("set_storage", { barcode: item.barcode, storage: "freezer" }), t.frozen));
       }
+      if (pantryOn && item.stock > 0) actions.append(btn("mdi:calendar-edit", () => this._askExpiry(item), t.mhd));
       const edit = btn("mdi:pencil-outline", () => this._edit(item, defMin, pantryOn), t.editTitle); edit.className = "edit"; actions.append(edit); div.append(actions);
     });
+  }
+
+  _askExpiry(item) {
+    const t = this._t;
+    const api = window.Scan2ListExpiry;
+    const dlg = document.createElement("dialog");
+    dlg.setAttribute("aria-label", t.mhd);
+    dlg.innerHTML = `<h3 style="margin-top:0;color:inherit;font-size:18px"></h3><div class="sub" id="m-for"></div>
+      <label for="m-in" class="sub" style="display:block;margin:10px 0 2px"></label>
+      <input id="m-in" type="text" inputmode="numeric" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;font-size:18px">
+      <div id="m-prev" class="sub" style="min-height:1.5em;margin:6px 0"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button id="m-save"></button><button id="m-clear"></button><button id="m-cancel"></button></div>`;
+    dlg.querySelector("h3").textContent = `${t.mhd}: ${item.name || item.barcode}`;
+    dlg.querySelector("#m-for").textContent = t.mhdFor;
+    dlg.querySelector("label").textContent = t.mhdHint;
+    dlg.querySelector("#m-save").textContent = t.save;
+    dlg.querySelector("#m-clear").textContent = t.mhdUse;
+    dlg.querySelector("#m-cancel").textContent = t.cancel;
+    const input = dlg.querySelector("#m-in");
+    const prev = dlg.querySelector("#m-prev");
+    const iso = () => (api ? api.parse(input.value) : null);
+    input.addEventListener("input", () => {
+      const v = iso();
+      prev.style.color = "";
+      prev.textContent = v ? api.format(v) : input.value.trim() ? t.mhdInvalid : "";
+      if (!v && input.value.trim()) prev.style.color = "var(--error-color)";
+    });
+    const send = (value) => {
+      dlg.close();
+      this._call("set_expiry", value ? { barcode: item.barcode, expires: value } : { barcode: item.barcode });
+    };
+    const save = () => { const v = iso(); if (v) send(v); };
+    dlg.querySelector("#m-save").addEventListener("click", save);
+    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") save(); });
+    dlg.querySelector("#m-clear").addEventListener("click", () => send(null));
+    dlg.querySelector("#m-cancel").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", () => dlg.remove());
+    this.querySelector(".s2l").append(dlg);
+    dlg.showModal();
+    input.focus();
   }
 
   _edit(item, defMin, pantryOn) {
@@ -633,7 +680,15 @@ class Scan2ListPanel extends HTMLElement {
       .filter((p) => p.last_seen)
       .sort((a, b) => (a.last_seen < b.last_seen ? 1 : -1))
       .slice(0, 10);
-    byTime.forEach((p) => recent.append(this._row(p)));
+    byTime.forEach((p) => recent.append(this._row(p, (div, item) => {
+      if (pantryOn && item.stock > 0) {
+        const b = document.createElement("button");
+        const icon = document.createElement("ha-icon"); icon.setAttribute("icon", "mdi:calendar-edit"); b.append(icon);
+        b.title = t.mhd; b.setAttribute("aria-label", t.mhd);
+        b.addEventListener("click", () => this._askExpiry(item));
+        div.append(b);
+      }
+    })));
     if (!byTime.length) empty(recent);
 
     this._renderProducts(products, defMin, pantryOn);

@@ -1,3 +1,10 @@
+## Scan2List 0.12.0 – Chargen und freiwilliges MHD
+
+- Jeder Einkauf wird intern als eigene Charge geführt. Kaufst du Joghurt nach, startet die Uhr des alten Bechers nicht neu, und beim Verbrauchen wird zuerst die dringendste Charge genommen.
+- Optional kannst du für den letzten Einkauf ein echtes MHD eintragen (Kalender-Knopf in der Produktliste und bei „Zuletzt gescannt“). Tag und Monat genügen, zum Beispiel `1805`. Ohne Eingabe bleibt die Schätzung.
+- Neuer Dienst `scan2list.set_expiry`. Der Sensor „Bald ablaufen“ hat jetzt das Attribut `quantity`.
+- Rückgängig stellt die Chargen exakt wieder her. Alte Daten werden automatisch übernommen.
+
 ## Scan2List 0.11.1 – Genauere Schätzung und Korrekturen
 
 - Haltbarkeits-Schätzung erkennt Wörter jetzt am Wortende zusammengesetzter Begriffe und beachtet die Kategorie: „Milchreis“ (gekühlt), „Buttermilch“, „Zwiebelmett“, „Reiswaffeln“, „Apfelsaft“ und „Thunfisch“ bekommen sinnvolle Werte statt falscher.

@@ -649,7 +649,10 @@ class ScanProcessor:
         if journal["delta"]:
             entry = self._db.get(barcode)
             if entry is not None:
-                stock = self._db.change_stock(barcode, -journal["delta"])
+                if "snap" in journal and entry.get("stock") == journal.get("after"):
+                    stock = self._db.restore_stock(barcode, journal["snap"])
+                else:
+                    stock = self._db.change_stock(barcode, -journal["delta"])
         if journal["list_added"]:
             try:
                 found = await self._find_on_list(journal["list_added"])
@@ -743,8 +746,9 @@ class ScanProcessor:
             if storage := self._opt(CONF_STORAGE, None):
                 self._db.set_storage(barcode, storage)
             before = (self._db.get(barcode) or {}).get("stock") or 0
+            snap = self._db.snapshot_stock(barcode)
             stock = self._db.change_stock(barcode, quantity)
-            journal.update(item=item, delta=stock - before)
+            journal.update(item=item, delta=stock - before, snap=snap, after=stock)
             self._journal = journal
             if known:
                 self.schedule_ai_shelf(barcode)
@@ -759,8 +763,9 @@ class ScanProcessor:
         if self.pantry_enabled and self._db.get(barcode).get("stock") is not None:
             entry = self._db.get(barcode)
             before = entry.get("stock") or 0
+            snap = self._db.snapshot_stock(barcode)
             stock = self._db.change_stock(barcode, -quantity)
-            journal.update(item=item, delta=stock - before)
+            journal.update(item=item, delta=stock - before, snap=snap, after=stock)
             self._journal = journal
             min_stock = entry.get("min_stock")
             if min_stock is None:

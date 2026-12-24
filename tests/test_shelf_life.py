@@ -13,6 +13,13 @@ from .test_integration import _scan, _setup
 from .test_v02 import MILK, _call, milk  # noqa: F401
 
 
+def _age(item, days):
+    """Make every purchase of a product `days` old."""
+    for batch in item["batches"]:
+        batch["at"] = (datetime.now(UTC) - timedelta(days=days)).isoformat()
+    item["stocked_at"] = min(b["at"] for b in item["batches"])
+
+
 def test_estimates() -> None:
     assert sl.estimate_days("dairy", "Joghurt Natur") == 18
     assert sl.estimate_days("dairy", "H-Milch 1,5%") == 120
@@ -51,7 +58,7 @@ async def test_age_tracking_and_sensor(
     )
     assert db.get(MILK)["shelf_days"] == 1
     # age it two days: the sensor lists it as expiring
-    item["stocked_at"] = (datetime.now(UTC) - timedelta(days=2)).isoformat()
+    _age(item, 2)
     state_before = hass.states.get("sensor.kuche_expiring_soon_estimate")
     assert state_before is not None
     await _call(hass, "set_stock", {"barcode": MILK, "stock": 0})
@@ -74,7 +81,7 @@ async def test_freezing_restarts_clock(
     await _scan(hass, MILK)
     db = hass.data["scan2list"].db
     await _call(hass, "set_stock", {"barcode": MILK, "stock": 1})
-    db.get(MILK)["stocked_at"] = (datetime.now(UTC) - timedelta(days=30)).isoformat()
+    _age(db.get(MILK), 30)
     assert sl.days_left(db.get(MILK)) < 0
     await _call(hass, "set_storage", {"barcode": MILK, "storage": "freezer"})
     assert db.get(MILK)["storage"] == "freezer"
@@ -156,3 +163,63 @@ async def test_undo_restores_real_stock(hass: HomeAssistant, shopping_list, milk
     res = await _call(hass, "scan", {"barcode": "S2L-UNDO"}, response=True)
     assert res["result"] == "undone"
     assert hass.data["scan2list"].db.get(MILK)["stock"] == 2
+
+
+async def test_batches_keep_old_purchase_separate(
+    hass: HomeAssistant, shopping_list, milk
+) -> None:
+    await _setup(hass, pantry_enabled=True, duplicate_window=0)
+    db = hass.data["scan2list"].db
+    await _scan(hass, MILK)  # known product, category dairy
+    await _call(hass, "set_stock", {"barcode": MILK, "stock": 1})
+    _age(db.get(MILK), 17)  # the old one: 17 of 14 days -> overdue
+    assert sl.is_expiring(db.get(MILK))
+    # buying six more must not reset the old one
+    await _call(hass, "set_stock", {"barcode": MILK, "stock": 7})
+    item = db.get(MILK)
+    assert [b["qty"] for b in item["batches"]] == [1, 6]
+    assert sl.expiring_qty(item) == 1
+    assert sl.days_left(item) < 0
+    # using one product up takes the most urgent purchase first
+    await _call(hass, "set_stock", {"barcode": MILK, "stock": 6})
+    item = db.get(MILK)
+    assert [b["qty"] for b in item["batches"]] == [6]
+    assert not sl.is_expiring(item)
+
+
+async def test_real_expiry_date_and_exact_undo(
+    hass: HomeAssistant, shopping_list, milk
+) -> None:
+    from datetime import date
+
+    await _setup(hass, pantry_enabled=True, duplicate_window=0)
+    db = hass.data["scan2list"].db
+    await _call(hass, "scan", {"barcode": MILK, "mode": "restock"}, response=True)
+    soon = (date.today() + timedelta(days=2)).isoformat()
+    await _call(hass, "set_expiry", {"barcode": MILK, "expires": soon})
+    item = db.get(MILK)
+    assert item["batches"][-1]["expires"] == soon
+    assert sl.days_left(item) == 2 and sl.is_expiring(item)
+    info = sl.batch_info(item)[0]
+    assert info["explicit"] and info["expires"] == soon
+    await _call(hass, "set_expiry", {"barcode": MILK})  # back to the estimate
+    assert db.get(MILK)["batches"][-1]["expires"] is None
+    # second purchase, then undo restores the batches exactly
+    await _call(hass, "set_expiry", {"barcode": MILK, "expires": soon})
+    await _call(hass, "scan", {"barcode": MILK, "mode": "restock"}, response=True)
+    assert [b["qty"] for b in db.get(MILK)["batches"]] == [1, 1]
+    await _call(hass, "scan", {"barcode": "S2L-UNDO"}, response=True)
+    item = db.get(MILK)
+    assert [b["qty"] for b in item["batches"]] == [1]
+    assert item["batches"][0]["expires"] == soon
+
+
+def test_old_records_become_one_batch() -> None:
+    from custom_components.scan2list import batches
+
+    item = {"stock": 3, "stocked_at": "2026-01-01T00:00:00+00:00"}
+    assert batches.view(item)[0]["qty"] == 3
+    batches.migrate(item)
+    assert item["batches"][0]["at"].startswith("2026-01-01")
+    batches.add(item, 2, "fridge")
+    assert item["stock"] == 5 and len(item["batches"]) == 2

@@ -25,6 +25,7 @@ Reine Home-Assistant-Integration in Python: kein n8n, keine KI-Pflicht, keine In
 - **Kategorien**: automatisch aus Open Facts, eigener Wortliste und optionaler KI; Ort pro Produkt; Suche und Filter
 - **Mehrere Barcodes pro Produkt** (`scan2list.add_barcode`), Einkaufsmodus nach Kategorien sortiert
 - **Haltbarkeit schätzen** (ohne MHD-Eingabe): Sensor „Bald abgelaufen“ und Hinweis auf der Scan2List-Seite; Schätzwerte aus eigener Tabelle, pro Produkt änderbar
+- **Chargen und freiwilliges MHD**: jeder Einkauf wird getrennt geführt (ältester zuerst); ein echtes MHD kannst du optional pro Einkauf eintragen (`1805` genügt), sonst bleibt die Schätzung
 - **Lagerort** (Kühlschrank/Vorrat/Gefrierer) pro Produkt oder pro Scanner, mit eigener Haltbarkeit für den Gefrierer
 - **Automatische Sicherung**: wöchentliche JSON-Sicherung in `scan2list_backups/` (die letzten 8), zusätzlich vor jedem Import mit „Ersetzen“
 - **Deutsch und Englisch**

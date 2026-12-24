@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
+from . import batches
 from .categories import RULE_VERSION, classify_category, learned_category
 from .const import SOURCE_MANUAL, STORAGE_KEY, STORAGE_VERSION
 
@@ -36,6 +37,7 @@ PRODUCT_KEYS = (
     "hold_days",
     "ai_shelf",
     "ai_shelf_tried",
+    "batches",
 )
 
 
@@ -266,29 +268,43 @@ class ProductDatabase:
             self.resolve(barcode),
             {"name": None, "brand": None, "source": None, "manual": False, "count": 0},
         )
-        self._track_age(entry, entry.get("stock"), stock)
-        entry["stock"] = None if stock is None else max(0, int(stock))
+        if stock is None:
+            entry["stock"] = None
+            entry.pop("batches", None)
+            entry["stocked_at"] = None
+        else:
+            self._apply_stock(entry, max(0, int(stock)))
         if min_stock is not None:
             entry["min_stock"] = max(0, int(min_stock))
         self._schedule_save()
         return entry
 
     @staticmethod
-    def _track_age(entry: dict[str, Any], old: int | None, new: int | None) -> None:
-        """Remember when stock appeared and how long it lasted once used up."""
-        was = (old or 0) > 0
-        now_has = (new or 0) > 0
-        if now_has and not was:
-            entry["stocked_at"] = _now()
-        elif was and not now_has and entry.get("stocked_at"):
-            try:
-                held = (
-                    datetime.now(UTC) - datetime.fromisoformat(entry["stocked_at"])
-                ).days
-                entry["hold_days"] = [*entry.get("hold_days", []), held][-5:]
-            except ValueError:
-                pass
-            entry["stocked_at"] = None
+    def _urgency(entry: dict[str, Any]):
+        from .shelf_life import batch_days_left
+
+        def key(batch: dict[str, Any]) -> float:
+            left = batch_days_left(entry, batch)
+            return 10**9 if left is None else left
+
+        return key
+
+    def _apply_stock(self, entry: dict[str, Any], new: int) -> None:
+        """Bring the batches to the new total (more = new purchase, less = oldest first)."""
+        from .shelf_life import storage_of
+
+        batches.migrate(entry)
+        old = entry.get("stock") or 0
+        if entry.get("stock") is None:
+            entry["stock"] = 0
+            entry["batches"] = []
+        if new > old:
+            batches.add(entry, new - old, storage_of(entry))
+        elif new < old:
+            held = batches.take(entry, old - new, self._urgency(entry))
+            if held:
+                entry["hold_days"] = [*entry.get("hold_days", []), *held][-5:]
+        batches.sync(entry)
 
     def set_storage(
         self, barcode: str, storage: str | None, restart: bool = True
@@ -302,8 +318,65 @@ class ProductDatabase:
         changed = entry.get("storage") != storage
         entry["storage"] = storage
         if changed and restart and (entry.get("stock") or 0) > 0:
-            entry["stocked_at"] = _now()
+            batches.migrate(entry)
+            now = _now()
+            for batch in entry["batches"]:
+                if not batch.get("expires"):
+                    batch["at"] = now
+                batch["storage"] = storage
+            batches.sync(entry)
         self._schedule_save()
+
+    def set_expiry(self, barcode: str, expires: str | None) -> bool:
+        """Set (or clear) the real best-before date of the latest purchase."""
+        entry = self._products.get(self.resolve(barcode))
+        if not entry or (entry.get("stock") or 0) <= 0:
+            return False
+        batches.migrate(entry)
+        if expires:
+            date.fromisoformat(expires)
+        entry["batches"][-1]["expires"] = expires or None
+        self._schedule_save()
+        return True
+
+    def snapshot_stock(self, barcode: str) -> list[dict[str, Any]]:
+        """Copy of the batches for an exact undo."""
+        entry = self._products.get(self.resolve(barcode))
+        return batches.snapshot(entry) if entry else []
+
+    def restore_stock(self, barcode: str, snap: list[dict[str, Any]]) -> int | None:
+        """Put the batches back; returns the restored stock."""
+        entry = self._products.get(self.resolve(barcode))
+        if entry is None:
+            return None
+        batches.restore(entry, snap)
+        self._schedule_save()
+        return entry["stock"]
+
+    @staticmethod
+    def _validate_batches(code: str, record: dict[str, Any]) -> None:
+        rows = record["batches"]
+        if not isinstance(rows, list):
+            raise ValueError(f"{code}: invalid batches")  # noqa: TRY004
+        for row in rows:
+            ok = (
+                isinstance(row, dict)
+                and type(row.get("qty")) is int
+                and row["qty"] > 0
+                and isinstance(row.get("at"), str)
+                and row.get("storage") in (None, "fridge", "pantry", "freezer")
+            )
+            if ok:
+                try:
+                    datetime.fromisoformat(row["at"])
+                    if row.get("expires"):
+                        date.fromisoformat(row["expires"])
+                except (TypeError, ValueError):
+                    ok = False
+            if not ok:
+                raise ValueError(f"{code}: invalid batches")
+        if record.get("stock") is not None:
+            record["stock"] = sum(row["qty"] for row in rows)
 
     def mark_ai_shelf_attempt(
         self, barcode: str, storage: str
@@ -359,11 +432,9 @@ class ProductDatabase:
     def change_stock(self, barcode: str, delta: int) -> int:
         """Add delta to the stock (starting from 0) and return the new stock."""
         entry = self._products[self.resolve(barcode)]
-        stock = max(0, (entry.get("stock") or 0) + delta)
-        self._track_age(entry, entry.get("stock"), stock)
-        entry["stock"] = stock
+        self._apply_stock(entry, max(0, (entry.get("stock") or 0) + delta))
         self._schedule_save()
-        return stock
+        return entry["stock"]
 
     def export(self) -> dict[str, Any]:
         """Everything, for a backup file."""
@@ -419,6 +490,8 @@ class ProductDatabase:
                 )
             ):
                 raise ValueError(f"{code}: invalid ai_shelf_tried")
+            if "batches" in record:
+                self._validate_batches(code, record)
             for key in ("manual", "category_locked", "ai_category_attempted"):
                 if key in record and type(record[key]) is not bool:
                     raise ValueError(f"{code}: invalid {key}")

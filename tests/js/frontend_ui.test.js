@@ -26,7 +26,7 @@ const { chromium } = require("playwright");
       const url = new URL(route.request().url());
       if (url.pathname === "/") return route.fulfill({contentType:"text/html",body:html});
       const file = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : "";
-      if (["panel-entry.js","control-barcodes.js","scan2list-card.js","scan2list-shopping-card.js","scan2list-panel.js"].includes(file)) {
+      if (["panel-entry.js","control-barcodes.js","expiry-input.js","scan2list-card.js","scan2list-shopping-card.js","scan2list-panel.js"].includes(file)) {
         return route.fulfill({contentType:"text/javascript",body:fs.readFileSync(path.join(www,file),"utf8")});
       }
       return route.fulfill({status:404,body:"not found"});

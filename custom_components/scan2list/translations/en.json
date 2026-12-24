@@ -437,6 +437,20 @@
           "description": "Optional: only this scanner (entry ID). Empty = all scanners."
         }
       }
+    },
+    "set_expiry": {
+      "name": "Set best-before",
+      "description": "Sets the printed best-before date for the latest purchase (optional). Empty = back to the estimate.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC."
+        },
+        "expires": {
+          "name": "Best-before",
+          "description": "Date on the package."
+        }
+      }
     }
   },
   "exceptions": {
@@ -460,6 +474,9 @@
     },
     "invalid_category_rule": {
       "message": "Learning rule requires a valid category and a word or phrase from the product name (not just a brand)."
+    },
+    "no_stock": {
+      "message": "No stock is tracked for {barcode}."
     }
   }
 }
