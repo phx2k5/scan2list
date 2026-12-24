@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .shelf_life import days_left, is_expiring, storage_of
+from .shelf_life import days_left, expiring_qty, is_expiring, storage_of
 
 CATEGORY_NAMES: dict[str, dict[str, str]] = {
     "de": {
@@ -52,6 +52,8 @@ TEXT: dict[str, dict[str, str]] = {
         "no_product": "{name} habe ich nicht im Vorrat.",
         "days": "{name} in {d} Tagen",
         "overdue": "{name} überfällig",
+        "part_days": "{n} von {total} {name} in {d} Tagen",
+        "part_overdue": "{n} von {total} {name} überfällig",
         "in_storage": "{label}: {items}.",
         "storage_none": "{label} ist leer.",
         "storage": {
@@ -74,6 +76,8 @@ TEXT: dict[str, dict[str, str]] = {
         "no_product": "{name} is not in the pantry.",
         "days": "{name} in {d} days",
         "overdue": "{name} overdue",
+        "part_days": "{n} of {total} {name} in {d} days",
+        "part_overdue": "{n} of {total} {name} overdue",
         "in_storage": "{label}: {items}.",
         "storage_none": "{label} is empty.",
         "storage": {
@@ -144,7 +148,7 @@ def build_report(
             if not i.get("alias_of")
             and i.get("name")
             and i.get("stock") == 0
-            and (i.get("min_stock") is None or i["min_stock"] > 0)
+            and (default_min if i.get("min_stock") is None else i["min_stock"]) > 0
         ),
         key=name,
     )
@@ -155,6 +159,10 @@ def build_report(
 
     def soon_text(item: dict[str, Any]) -> str:
         left = days_left(item) or 0
+        n, total = expiring_qty(item), item.get("stock") or 0
+        if 0 < n < total:
+            key = "part_overdue" if left < 0 else "part_days"
+            return t[key].format(n=n, total=total, name=name(item), d=left)
         if left < 0:
             return t["overdue"].format(name=name(item))
         return t["days"].format(name=name(item), d=left)

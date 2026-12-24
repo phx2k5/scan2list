@@ -79,6 +79,8 @@ class ProductDatabase:
                 "list_added": journal.get("list_added"),
                 "snap": journal.get("snap"),
                 "after": journal.get("after"),
+                "batch_at": journal.get("batch_at"),
+                "completed": journal.get("completed"),
                 "entry_id": journal.get("entry_id"),
                 "undone": False,
             },
@@ -90,6 +92,28 @@ class ProductDatabase:
     def get_history(self, hid: str) -> dict[str, Any] | None:
         """One booking by id."""
         return next((h for h in self._history if h["id"] == hid), None)
+
+    def annotate_history(self, hid: str | None, **values: Any) -> None:
+        """Add details to a booking after the fact."""
+        if hid and (rec := self.get_history(hid)):
+            rec.update(values)
+            self._schedule_save()
+
+    def reduce_batch(self, barcode: str, at: str, qty: int) -> int:
+        """Remove qty from the purchase made at `at`; returns what did not fit."""
+        entry = self._products.get(self.resolve(barcode))
+        if entry is None:
+            return qty
+        batches.migrate(entry)
+        for batch in entry["batches"]:
+            if batch["at"] == at:
+                used = min(batch["qty"], qty)
+                batch["qty"] -= used
+                qty -= used
+        entry["batches"] = [b for b in entry["batches"] if b["qty"] > 0]
+        batches.sync(entry)
+        self._schedule_save()
+        return qty
 
     def mark_undone(self, hid: str | None) -> None:
         """Flag a booking as cancelled."""

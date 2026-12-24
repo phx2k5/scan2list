@@ -1,3 +1,13 @@
+## Scan2List 0.13.1 – Korrekturen bei Buchung und Storno
+
+- Eine Buchung erzeugt nur noch einen Verlaufseintrag, auch wenn sie zusätzlich auf die Einkaufsliste geht. Doppeltes Stornieren buchte vorher zu viel zurück.
+- Das Stornieren eines älteren Zugangs nimmt die Menge aus dem richtigen Einkauf, die ältere Charge bleibt erhalten.
+- „Rückgängig“ legt eine beim Einlagern abgehakte Listenzeile wieder an.
+- Beim Einlagern wird auch „6 x Milch“ auf der Liste abgehakt.
+- Scheitert das Setzen auf die Einkaufsliste, wird der Bestand nicht verändert.
+- Der Knappheitsbericht beachtet Mindestmenge 0.
+- Ansagen nennen die betroffene Menge, zum Beispiel „1 von 7 Milch überfällig“.
+
 ## Scan2List 0.13.0 – Verlauf mit Storno, eigener Codes-Reiter, Chargen
 
 - „Zuletzt gescannt“ zeigt jetzt jede Buchung mit Zugang oder Abgang, Menge und Zeit. Mit dem X stornierst du auch ältere Fehlbuchungen (Bestand und Einkaufsliste werden zurückgenommen). Neuer Dienst `scan2list.undo_scan`.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -79,7 +80,7 @@ from .const import (
 )
 from .products import ProductDatabase
 from .report import scan_phrase
-from .shelf_life import days_left, storage_of
+from .shelf_life import days_left, expiring_qty, storage_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -599,12 +600,28 @@ class ScanProcessor:
                 parts.append(storage)
                 left = days_left(entry)
                 if left is not None:
-                    parts.append(
-                        {
-                            "de": f"ca. {left} Tage übrig",
-                            "en": f"about {left} days left",
-                        }[lang]
-                    )
+                    n = expiring_qty(entry)
+                    if left < 0 and 0 < n < stock:
+                        parts.append(
+                            {
+                                "de": f"{n} davon laut Schätzung überfällig",
+                                "en": f"{n} of them overdue by estimate",
+                            }[lang]
+                        )
+                    elif left < 0:
+                        parts.append(
+                            {
+                                "de": "laut Schätzung überfällig",
+                                "en": "overdue by estimate",
+                            }[lang]
+                        )
+                    else:
+                        parts.append(
+                            {
+                                "de": f"ca. {left} Tage übrig",
+                                "en": f"about {left} days left",
+                            }[lang]
+                        )
             else:
                 parts.append({"de": "nicht im Vorrat", "en": "not tracked"}[lang])
             text = ", ".join(parts)
@@ -644,6 +661,13 @@ class ScanProcessor:
             if entry is not None:
                 if rec.get("snap") is not None and entry.get("stock") == rec.get("after"):
                     stock = self._db.restore_stock(barcode, rec["snap"])
+                elif rec.get("batch_at") and rec["delta"] > 0:
+                    left = self._db.reduce_batch(barcode, rec["batch_at"], rec["delta"])
+                    stock = (
+                        self._db.change_stock(barcode, -left)
+                        if left
+                        else (self._db.get(barcode) or {}).get("stock")
+                    )
                 else:
                     stock = self._db.change_stock(barcode, -rec["delta"])
         if rec.get("list_added"):
@@ -661,6 +685,17 @@ class ScanProcessor:
                     )
             except (HomeAssistantError, ValueError) as err:
                 _LOGGER.warning("Could not remove %s: %s", rec["list_added"], err)
+        if rec.get("completed"):
+            try:
+                if not await self._find_on_list(rec["completed"]):
+                    await self.hass.services.async_call(
+                        TODO_DOMAIN,
+                        "add_item",
+                        {"entity_id": self.todo_entity, "item": rec["completed"]},
+                        blocking=True,
+                    )
+            except (HomeAssistantError, ValueError) as err:
+                _LOGGER.warning("Could not restore %s: %s", rec["completed"], err)
         self._db.mark_undone(rec.get("hid") or rec.get("id"))
         if self._journal and self._journal.get("hid") == (rec.get("hid") or rec.get("id")):
             self._journal = None
@@ -765,13 +800,23 @@ class ScanProcessor:
             before = (self._db.get(barcode) or {}).get("stock") or 0
             snap = self._db.snapshot_stock(barcode)
             stock = self._db.change_stock(barcode, quantity)
-            journal.update(item=item, delta=stock - before, snap=snap, after=stock)
+            rows = (self._db.get(barcode) or {}).get("batches") or []
+            journal.update(
+                item=item,
+                delta=stock - before,
+                snap=snap,
+                after=stock,
+                batch_at=rows[-1]["at"] if rows else None,
+            )
             self._record(journal, "in")
             if known:
                 self.schedule_ai_shelf(barcode)
             if self._opt(CONF_COMPLETE_ON_RESTOCK, DEFAULT_COMPLETE_ON_RESTOCK):
                 try:
-                    await self._complete_on_list(item)
+                    done = await self._complete_on_list(item)
+                    if done:
+                        journal["completed"] = done
+                        self._db.annotate_history(journal.get("hid"), completed=done)
                 except HomeAssistantError as err:
                     _LOGGER.warning("Could not tick off %s: %s", item, err)
             return result(RESULT_RESTOCKED, item, stock)
@@ -812,9 +857,17 @@ class ScanProcessor:
             )
         except (HomeAssistantError, ValueError) as err:
             _LOGGER.error("Could not add %s to %s: %s", item, self.todo_entity, err)
+            if journal.get("hid") and journal.get("delta"):
+                # nothing should stay booked when the list could not be updated
+                stock = await self.async_revert(journal)
+                self._journal = None
             return result(RESULT_ERROR, item, stock)
         journal.update(item=item, list_added=list_text)
-        self._record(journal, "list")
+        if journal.get("hid"):
+            self._db.annotate_history(journal["hid"], list_added=list_text)
+            self._journal = journal
+        else:
+            self._record(journal, "list")
         if not known:
             self._db.set_list_item(barcode, item)
         _LOGGER.info("Added %s (%s) to %s", item, barcode, self.todo_entity)
@@ -830,11 +883,13 @@ class ScanProcessor:
         )
         items = (response or {}).get(self.todo_entity, {}).get("items", [])
         wanted = item.casefold().strip()
+        pattern = re.compile(rf"^\d+\s*x\s+{re.escape(wanted)}$")
         return next(
             (
                 entry
                 for entry in items
-                if (entry.get("summary") or "").casefold().strip() == wanted
+                if (text := (entry.get("summary") or "").casefold().strip()) == wanted
+                or pattern.match(text)
             ),
             None,
         )
@@ -865,10 +920,10 @@ class ScanProcessor:
             return True
         return False
 
-    async def _complete_on_list(self, item: str) -> bool:
+    async def _complete_on_list(self, item: str) -> str | None:
         found = await self._find_on_list(item)
         if not found:
-            return False
+            return None
         await self.hass.services.async_call(
             TODO_DOMAIN,
             "update_item",
@@ -879,7 +934,7 @@ class ScanProcessor:
             },
             blocking=True,
         )
-        return True
+        return found["summary"]
 
     async def _notify_unknown(self, barcode: str) -> None:
         lang = self.language if self.language in UNKNOWN_MESSAGE else "en"
