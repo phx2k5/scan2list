@@ -1,3 +1,8 @@
+## Scan2List 0.11.0 – Einstellungen auf der Scan2List-Seite
+
+- Neuer Reiter „Einstellungen“ in der Seitenleiste: Einkaufsliste, Doppelscan-Schutz, Ansage per Echo, Lautsprecher, KI-Aufgabe, Vorrat, Lagerort und Sicherheitsmodus je Scanner ändern, ohne in „Geräte & Dienste“ zu wechseln.
+- Speichern nur für Administratoren, Eingaben werden serverseitig geprüft.
+
 ## Scan2List 0.10.1 – Ansage nach dem Scan
 
 - Neue Option „Ergebnis per Echo ansagen“ (Notify-Entität aus Alexa Devices): nach jedem Scan ein kurzer Satz wie „Milch, jetzt 3“. Läuft im Hintergrund und verzögert den Scan nicht.

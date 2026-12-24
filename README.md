@@ -231,6 +231,10 @@ werden nie überschrieben. Produktname und Marke gehen an den ausgewählten
 KI-Anbieter (bei Cloud-Anbietern ggf. kostenpflichtig); für einen rein
 lokalen Betrieb die Einstellung leer lassen oder eine lokale KI verwenden.
 
+## Einstellungen direkt auf der Scan2List-Seite
+
+Im Reiter **Einstellungen** der Scan2List-Seite änderst du je Scanner die wichtigsten Optionen, ohne zu „Geräte & Dienste → Konfigurieren“ zu wechseln: Einkaufsliste, Doppelscan-Schutz, Ansage per Echo, Lautsprecher, KI-Aufgabe, Vorrat, Lagerort und Sicherheitsmodus. Nach dem Speichern lädt der Scanner kurz neu. Ändern dürfen das nur Administratoren. Töne und Benachrichtigungsziele bleiben im Dialog unter Geräte & Dienste.
+
 ## Ansage nach dem Scan („Milch, jetzt 3“)
 
 Nach jedem Scan kann ein Echo einen kurzen Satz sprechen: beim Einlagern „Milch, jetzt 3“, beim Verbrauchen „Milch, noch 2“, bei neuen Listeneinträgen „Milch auf der Liste“, außerdem Moduswechsel, Menge, Rückgängig und Fehler. Die Ansage verzögert den Scan nie.
@@ -238,9 +242,8 @@ Nach jedem Scan kann ein Echo einen kurzen Satz sprechen: beim Einlagern „Milc
 **Einrichten (Klick für Klick):**
 
 1. Voraussetzung: Integration **Alexa Devices** mit deinem Echo (Einstellungen → Geräte & Dienste).
-2. **Einstellungen → Geräte & Dienste → Scan2List → dein Scanner → Konfigurieren**.
-3. Den Abschnitt **Benachrichtigung & Ton** aufklappen und bei **Ergebnis per Echo ansagen** die Entität deines Echos wählen, die auf `_speak` endet (z. B. `notify.küche_echo_speak`). `_announce` spielt zusätzlich einen Hinweiston vorab.
-4. Speichern, einen Barcode scannen.
+2. Auf der **Scan2List-Seite → Einstellungen** bei **Ansage per Echo** die Entität deines Echos wählen, die auf `_speak` endet (z. B. `notify.küche_echo_speak`). `_announce` spielt zusätzlich einen Hinweiston vorab.
+3. **Speichern**, einen Barcode scannen.
 
 Ohne Auswahl bleibt es still. Die Sätze gibt es auf Deutsch und Englisch (Sprache von Home Assistant).
 

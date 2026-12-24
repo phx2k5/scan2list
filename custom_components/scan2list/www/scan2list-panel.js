@@ -2,7 +2,7 @@
  * Own code, MIT. Uses the scan2list-card element for the camera. */
 const TXT = {
   de: {
-    title: "Scan2List", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
+    title: "Scan2List", settings: "Einstellungen", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
     empty: "Noch nichts.", nameIt: "Name vergeben", save: "Speichern", track: "Bestand führen",
     low: "knapp", aiNote: "KI-Schätzung, 10 % Puffer abgezogen", storages: { fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" }, storage: "Lagerort", frozen: "Eingefroren", inFreezer: "❄ Gefrierer", soon: "bald ablaufen (Schätzung)", soonOnly: "Bald ablaufen", daysLeft: "ca. {n} Tage übrig", overdue: "Schätzung überschritten", shelf: "Haltbarkeit in Tagen (leer = Schätzung: {n})", typical: "meist nach {n} Tagen verbraucht", min: "Min", times: "× gescannt", noPantry: "Vorratsverwaltung ist in den Scanner-Optionen ausgeschaltet.",
     locked: "Gesperrt", qty2: "Menge 2x (nächster Scan)", qty6: "Menge 6x (nächster Scan)", qty12: "Menge 12x (nächster Scan)", undo: "Rückgängig (letzte Buchung)", info: "Info (nächstes Produkt, ohne Buchung)", codes: "Steuerungsbarcodes", print: "Drucken", download: "Herunterladen", closeCodes: "Schließen", codeHint: "Erst den Modus oder die Menge scannen, dann das Produkt. Sperren beendet die Buchung sofort. Rückgängig macht die letzte Buchung zurück, Info zeigt das nächste Produkt ohne Buchung.", safety: "Sicherheitsmodus", everyday: "Alltagsmodus", timeout: "Rückwechsel nach", remaining: "Noch", scanners: "Scanner", mode: "Modus", consume: "Verbrauchen", restock: "Einlagern", edit: "Mindestbestand",
@@ -16,7 +16,7 @@ const TXT = {
       household: "Haushalt", drugstore: "Drogerie", pet: "Tier", other: "Sonstiges" },
   },
   en: {
-    title: "Scan2List", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
+    title: "Scan2List", settings: "Settings", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
     empty: "Nothing yet.", nameIt: "Give a name", save: "Save", track: "Track stock",
     low: "low", aiNote: "AI estimate, 10 % buffer deducted", storages: { fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" }, storage: "Storage", frozen: "Frozen", inFreezer: "❄ Freezer", soon: "expires soon (estimate)", soonOnly: "Expiring", daysLeft: "about {n} days left", overdue: "Estimate exceeded", shelf: "Shelf life in days (empty = estimate: {n})", typical: "usually used up after {n} days", min: "Min", times: "× scanned", noPantry: "Pantry is turned off in the scanner options.",
     locked: "Locked", qty2: "Quantity 2x (next scan)", qty6: "Quantity 6x (next scan)", qty12: "Quantity 12x (next scan)", undo: "Undo (last booking)", info: "Info (next product, no booking)", codes: "Control barcodes", print: "Print", download: "Download", closeCodes: "Close", codeHint: "Scan the mode first, then the products. Lock stops booking immediately.", safety: "Safety mode", everyday: "Everyday mode", timeout: "Reset after", remaining: "Remaining", scanners: "Scanners", mode: "Mode", consume: "Use up", restock: "Restock", edit: "Minimum stock",
@@ -28,6 +28,57 @@ const TXT = {
     cats: { dairy: "Dairy & cheese", meat_fish: "Meat & fish", fruit_veg: "Fruit & vegetables", bakery: "Bakery",
       drinks: "Drinks", snacks_sweets: "Snacks & sweets", frozen: "Frozen", pantry: "Pantry & cans",
       household: "Household", drugstore: "Drugstore", pet: "Pets", other: "Other" },
+  },
+};
+
+const SET_TXT = {
+  de: {
+    save: "Speichern", saved: "Gespeichert, der Scanner lädt neu.", more: "Töne und Benachrichtigungsziele findest du unter Einstellungen → Geräte & Dienste → Scan2List → Konfigurieren.",
+    none: "Keine Scanner eingerichtet.", off: "– aus –", adminOnly: "Einstellungen ändern darf nur ein Administrator.",
+    groups: { list: "Einkaufsliste", feedback: "Rückmeldung", ai: "KI (optional)", pantry: "Vorrat" },
+    fields: {
+      todo_entity: ["Einkaufsliste", "Auf welche Liste die Produkte kommen."],
+      device_filter: ["Gerätefilter", "Teil des Scanner-Namens (Keyboard Remote). Leer = jedes Gerät."],
+      duplicate_window: ["Doppelscan-Schutz (Sekunden)", "Derselbe Code wird in dieser Zeit nur einmal gebucht."],
+      skip_if_on_list: ["Nicht doppelt auf die Liste", "Steht ein Produkt schon offen auf der Liste, wird es nicht noch mal hinzugefügt."],
+      include_brand: ["Marke in den Eintrag", "Zum Beispiel „Weihenstephan Milch“ statt „Milch“."],
+      unknown_mode: ["Unbekannte Produkte", "Was mit Barcodes passiert, die keine Datenbank kennt."],
+      announce_entity: ["Ansage per Echo", "Notify-Entität eines Echos (…_speak). Leer = keine Ansage."],
+      media_player: ["Lautsprecher für Töne", "Spielt Bestätigungstöne. Leer = keine Töne."],
+      persistent_notification: ["Meldung in Home Assistant", "Hinweis bei unbekannten Produkten."],
+      ai_task_entity: ["KI-Aufgabe (z. B. Gemini)", "Optional: schätzt Kategorie und Haltbarkeit. Leer = aus."],
+      pantry_enabled: ["Vorrat führen", "Scans zählen Bestand hoch oder runter."],
+      complete_on_restock: ["Beim Einlagern abhaken", "Hakt das Produkt auf der Liste ab, wenn du es einlagerst."],
+      default_min_stock: ["Standard-Mindestbestand", "Darunter kommt ein Produkt auf die Liste."],
+      scanner_storage: ["Lagerort dieses Scanners", "Z. B. Gefrierer für einen Scanner am Gefrierschrank."],
+      require_mode: ["Sicherheitsmodus", "Gesperrt nach Neustart und Inaktivität."],
+      mode_timeout: ["Rückwechsel nach (Minuten)", "Nach dieser Zeit ohne Scan geht der Scanner in den Alltagsmodus."],
+    },
+    options: { add_placeholder: "Als „Unbekannt 1234“ eintragen", ignore: "Ignorieren", fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" },
+  },
+  en: {
+    save: "Save", saved: "Saved, the scanner reloads.", more: "Sounds and notification targets are under Settings → Devices & services → Scan2List → Configure.",
+    none: "No scanners set up.", off: "– off –", adminOnly: "Only an administrator can change settings.",
+    groups: { list: "Shopping list", feedback: "Feedback", ai: "AI (optional)", pantry: "Pantry" },
+    fields: {
+      todo_entity: ["Shopping list", "Which list products are added to."],
+      device_filter: ["Device filter", "Part of the scanner name (Keyboard Remote). Empty = any device."],
+      duplicate_window: ["Duplicate guard (seconds)", "The same code is booked only once in this time."],
+      skip_if_on_list: ["No duplicates on the list", "A product already open on the list is not added again."],
+      include_brand: ["Brand in the entry", "E.g. 'Weihenstephan Milk' instead of 'Milk'."],
+      unknown_mode: ["Unknown products", "What happens to barcodes no database knows."],
+      announce_entity: ["Speak on an Echo", "Notify entity of an Echo (..._speak). Empty = silent."],
+      media_player: ["Speaker for sounds", "Plays confirmation sounds. Empty = no sounds."],
+      persistent_notification: ["Message in Home Assistant", "Notice for unknown products."],
+      ai_task_entity: ["AI task (e.g. Gemini)", "Optional: estimates category and shelf life. Empty = off."],
+      pantry_enabled: ["Keep stock", "Scans raise or lower the stock."],
+      complete_on_restock: ["Tick off when restocking", "Ticks the product off the list when you restock it."],
+      default_min_stock: ["Default minimum stock", "Below this a product goes on the list."],
+      scanner_storage: ["Storage of this scanner", "E.g. freezer for a scanner at the freezer."],
+      require_mode: ["Safety mode", "Locked after restart and inactivity."],
+      mode_timeout: ["Switch back after (minutes)", "After this time without a scan the scanner returns to everyday mode."],
+    },
+    options: { add_placeholder: "Add as 'Unknown 1234'", ignore: "Ignore", fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" },
   },
 };
 
@@ -124,7 +175,7 @@ class Scan2ListPanel extends HTMLElement {
         .s2l-head strong { font-size:20px; font-weight:650; letter-spacing:-.4px; }
         .s2l-head ha-menu-button { --mdc-icon-button-size:40px; }
         .s2l-head button { margin-left:auto; background:transparent; color:inherit; border:0; width:44px; height:44px; border-radius:12px; cursor:pointer; }
-        .s2l-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:5px; background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:16px; margin-bottom:16px; }
+        .s2l-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:5px; background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:16px; margin-bottom:16px; }
         .s2l-nav button { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:5px; font:inherit; font-size:12px; font-weight:600; background:transparent; border:0; border-radius:11px; min-height:56px; padding:6px; color:var(--secondary-text-color); cursor:pointer; }
         .s2l-nav button[aria-pressed=true] { color:var(--primary-color); background:var(--s2l-tint); }
         .s2l-nav ha-icon { --mdc-icon-size:23px; }
@@ -174,6 +225,7 @@ class Scan2ListPanel extends HTMLElement {
           <button type="button" data-tab="scan" aria-pressed="true"><ha-icon icon="mdi:barcode-scan"></ha-icon>${t.scan}</button>
           <button type="button" data-tab="shopping" aria-pressed="false"><ha-icon icon="mdi:cart-outline"></ha-icon>${t.shopping}</button>
           <button type="button" data-tab="products" aria-pressed="false"><ha-icon icon="mdi:package-variant-closed"></ha-icon>${t.inventory}</button>
+          <button type="button" data-tab="settings" aria-pressed="false"><ha-icon icon="mdi:cog-outline"></ha-icon>${t.settings}</button>
         </nav>
         <div id="error" role="alert"></div>
         <section data-view="scan">
@@ -182,6 +234,7 @@ class Scan2ListPanel extends HTMLElement {
           <div class="surface"><h2>${t.recent}</h2><div id="recent"></div></div>
         </section>
         <section data-view="shopping" hidden><div id="shoppingslot"></div></section>
+        <section data-view="settings" hidden><div id="settingsbox"></div></section>
         <section data-view="products" hidden>
           <div class="surface" style="margin-top:0"><h2>${t.products} <span id="product-count" class="sub"></span></h2>
           <div class="searchwrap"><ha-icon icon="mdi:magnify"></ha-icon><input id="search" type="search" aria-label="${t.search}" placeholder="${t.search}"></div>
@@ -217,6 +270,85 @@ class Scan2ListPanel extends HTMLElement {
     this._built = true;
   }
 
+
+  async _loadSettings() {
+    const box = this.querySelector("#settingsbox");
+    try {
+      this._settings = await this._hass.callWS({ type: "scan2list/settings" });
+      this._renderSettings();
+    } catch (err) {
+      const lang = ((this._hass && this._hass.language) || "en").split("-")[0];
+      box.textContent = (SET_TXT[lang] || SET_TXT.en).adminOnly + " (" + ((err && err.message) || err) + ")";
+    }
+  }
+
+  _renderSettings() {
+    const lang = ((this._hass && this._hass.language) || "en").split("-")[0];
+    const T = SET_TXT[lang] || SET_TXT.en;
+    const box = this.querySelector("#settingsbox");
+    box.replaceChildren();
+    const { fields, scanners } = this._settings;
+    if (!scanners.length) { box.textContent = T.none; return; }
+    const states = this._hass.states || {};
+    for (const sc of scanners) {
+      const card = document.createElement("div"); card.className = "surface";
+      const h = document.createElement("h2"); h.textContent = sc.title; card.append(h);
+      const inputs = {};
+      let group = null;
+      for (const f of fields) {
+        if (f.group !== group) {
+          group = f.group;
+          const g = document.createElement("div"); g.className = "sub"; g.style.cssText = "margin:14px 0 4px;font-weight:650";
+          g.textContent = T.groups[group] || group; card.append(g);
+        }
+        const [label, help] = T.fields[f.key] || [f.key, ""];
+        const row = document.createElement("label"); row.style.cssText = "display:block;margin:8px 0";
+        const lab = document.createElement("div"); lab.textContent = label; row.append(lab);
+        let input;
+        const value = sc.values[f.key];
+        if (f.kind === "bool") {
+          input = document.createElement("input"); input.type = "checkbox"; input.checked = !!value;
+          lab.prepend(input); input.style.marginRight = "8px";
+        } else if (f.kind === "int") {
+          input = document.createElement("input"); input.type = "number"; input.min = f.min; input.max = f.max; input.value = value ?? "";
+        } else if (f.kind === "text") {
+          input = document.createElement("input"); input.type = "text"; input.value = value ?? "";
+        } else {
+          input = document.createElement("select");
+          let opts;
+          if (f.kind === "select") opts = f.options.map((o) => [o, T.options[o] || o]);
+          else opts = Object.keys(states).filter((id) => id.startsWith(f.domain + ".")).sort().map((id) => [id, (states[id].attributes.friendly_name || id) + " (" + id + ")"]);
+          if (!f.required) opts.unshift(["", T.off]);
+          if (value && !opts.some(([id]) => id === value)) opts.push([value, value]);
+          for (const [id, text] of opts) { const o = document.createElement("option"); o.value = id; o.textContent = text; o.selected = id === (value || ""); input.append(o); }
+        }
+        input.dataset.key = f.key; input.dataset.kind = f.kind;
+        if (f.kind !== "bool") { input.style.cssText = "width:100%;box-sizing:border-box;padding:8px;margin-top:4px"; row.append(input); }
+        if (help) { const hp = document.createElement("div"); hp.className = "sub"; hp.textContent = help; row.append(hp); }
+        inputs[f.key] = input; card.append(row);
+      }
+      const msg = document.createElement("div"); msg.className = "sub"; msg.style.margin = "8px 0"; msg.setAttribute("role", "status");
+      const save = document.createElement("button"); save.className = "chip on"; save.textContent = T.save;
+      save.addEventListener("click", async () => {
+        const values = {};
+        for (const [key, input] of Object.entries(inputs)) {
+          const kind = input.dataset.kind;
+          if (kind === "bool") values[key] = input.checked;
+          else if (kind === "int") { if (input.value === "") continue; values[key] = Number(input.value); }
+          else values[key] = input.value;
+        }
+        msg.textContent = "";
+        try {
+          await this._hass.callWS({ type: "scan2list/set_settings", entry_id: sc.entry_id, values });
+          msg.textContent = T.saved;
+          setTimeout(() => this._load(), 1500);
+        } catch (err) { msg.style.color = "var(--error-color)"; msg.textContent = (err && err.message) || String(err); }
+      });
+      card.append(msg, save); box.append(card);
+    }
+    const more = document.createElement("div"); more.className = "sub"; more.style.margin = "12px 4px"; more.textContent = T.more; box.append(more);
+  }
+
   _showView(view) {
     if (view === this._view) return;
     if (this._view === "scan" && this._card) { this._card._stopNative(); this._card._stop(); }
@@ -224,6 +356,7 @@ class Scan2ListPanel extends HTMLElement {
     this.querySelectorAll("[data-tab]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.tab === view)));
     this.querySelectorAll("[data-view]").forEach(section => { section.hidden = section.dataset.view !== view; });
     if (view === "shopping" && this._shopping) this._shopping._refresh();
+    if (view === "settings") this._loadSettings();
   }
 
   _call(service, data) {

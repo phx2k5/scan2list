@@ -87,3 +87,58 @@ async def test_announce_after_scan(hass: HomeAssistant, shopping_list, milk) -> 
     assert "Einlagern" in messages
     assert "Milch, jetzt 2" in messages
     assert calls[0].data["entity_id"] == "notify.kuche_echo_speak"
+
+
+async def test_settings_websocket(
+    hass: HomeAssistant, shopping_list, hass_ws_client
+) -> None:
+    entry = await _setup(hass, duplicate_window=0)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "scan2list/settings"})
+    result = (await client.receive_json())["result"]
+    keys = {f["key"] for f in result["fields"]}
+    assert {
+        "todo_entity",
+        "announce_entity",
+        "ai_task_entity",
+        "pantry_enabled",
+    } <= keys
+    values = result["scanners"][0]["values"]
+    assert values["default_min_stock"] == 1 and values["duplicate_window"] == 0
+
+    await client.send_json(
+        {
+            "id": 2,
+            "type": "scan2list/set_settings",
+            "entry_id": entry.entry_id,
+            "values": {
+                "pantry_enabled": True,
+                "default_min_stock": 3,
+                "announce_entity": "notify.kuche_echo_speak",
+                "scanner_storage": "freezer",
+            },
+        }
+    )
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    assert entry.options["pantry_enabled"] is True
+    assert entry.options["default_min_stock"] == 3
+    assert entry.options["scanner_storage"] == "freezer"
+    assert hass.states.get("select.kuche_scan_mode") is not None  # pantry now on
+
+    for bad in (
+        {"announce_entity": "light.kitchen"},
+        {"default_min_stock": 500},
+        {"todo_entity": ""},
+        {"unknown": 1},
+        {"scanner_storage": "garage"},
+    ):
+        await client.send_json(
+            {
+                "id": 3,
+                "type": "scan2list/set_settings",
+                "entry_id": entry.entry_id,
+                "values": bad,
+            }
+        )
+        assert not (await client.receive_json())["success"], bad

@@ -36,7 +36,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
-from . import backup
+from . import backup, settings
 from .api import OpenFactsClient
 from .barcode import normalize
 from .categories import CATEGORIES, valid_rule
@@ -211,6 +211,55 @@ def _loaded_processors(hass: HomeAssistant) -> list[ScanProcessor]:
     ]
 
 
+@websocket_api.websocket_command({"type": "scan2list/settings"})
+@websocket_api.require_admin
+@callback
+def ws_settings(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Settings of every scanner for the Scan2List page."""
+    connection.send_result(
+        msg["id"],
+        {
+            "fields": settings.public_fields(),
+            "scanners": [
+                {
+                    "entry_id": entry.entry_id,
+                    "title": entry.title,
+                    "values": settings.current_values(entry),
+                }
+                for entry in hass.config_entries.async_entries(DOMAIN)
+            ],
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        "type": "scan2list/set_settings",
+        vol.Required("entry_id"): str,
+        vol.Required("values"): dict,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_set_settings(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Save settings of one scanner (reloads it)."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    if entry is None or entry.domain != DOMAIN:
+        connection.send_error(msg["id"], "not_found", "Unknown scanner")
+        return
+    try:
+        clean = settings.clean_values(msg["values"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_format", str(err))
+        return
+    hass.config_entries.async_update_entry(entry, options={**entry.options, **clean})
+    connection.send_result(msg["id"], {"values": settings.current_values(entry)})
+
+
 @websocket_api.websocket_command({"type": WS_PRODUCTS})
 @callback
 def ws_products(
@@ -345,6 +394,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     add_extra_js_url(hass, f"{FRONTEND_URL}/scan2list-shopping-card.js")
 
     websocket_api.async_register_command(hass, ws_products)
+    websocket_api.async_register_command(hass, ws_settings)
+    websocket_api.async_register_command(hass, ws_set_settings)
 
     @callback
     def _db_changed() -> None:
