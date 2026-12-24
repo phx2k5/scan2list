@@ -2,10 +2,10 @@
  * Own code, MIT. Uses the scan2list-card element for the camera. */
 const TXT = {
   de: {
-    title: "Scan2List", settings: "Einstellungen", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
+    title: "Scan2List", tabCodes: "Codes", hIn: "Zugang", hOut: "Abgang", hList: "Liste", hUndone: "storniert", hCancel: "Buchung stornieren", settings: "Einstellungen", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
     empty: "Noch nichts.", nameIt: "Name vergeben", save: "Speichern", track: "Bestand führen",
     low: "knapp", aiNote: "KI-Schätzung, 10 % Puffer abgezogen", storages: { fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" }, storage: "Lagerort", frozen: "Eingefroren", inFreezer: "❄ Gefrierer", soon: "bald ablaufen (Schätzung)", mhd: "MHD eintragen", mhdFor: "MHD für den letzten Einkauf", mhdHint: "Tag und Monat genügen, z. B. 1805", mhdUse: "Schätzung nutzen", mhdInvalid: "Datum nicht erkannt", until: "bis {d}", pieces: "Stück", soonOnly: "Bald ablaufen", firstOnly: "Zuerst verbrauchen", daysLeft: "ca. {n} Tage übrig", overdue: "Schätzung überschritten", shelf: "Haltbarkeit in Tagen (leer = Schätzung: {n})", typical: "meist nach {n} Tagen verbraucht", min: "Min", times: "× gescannt", noPantry: "Vorratsverwaltung ist in den Scanner-Optionen ausgeschaltet.",
-    locked: "Gesperrt", qty2: "Menge 2x (nächster Scan)", qty6: "Menge 6x (nächster Scan)", qty12: "Menge 12x (nächster Scan)", undo: "Rückgängig (letzte Buchung)", info: "Info (nächstes Produkt, ohne Buchung)", codes: "Steuerungsbarcodes", print: "Drucken", download: "Herunterladen", closeCodes: "Schließen", codeHint: "Erst den Modus oder die Menge scannen, dann das Produkt. Sperren beendet die Buchung sofort. Rückgängig macht die letzte Buchung zurück, Info zeigt das nächste Produkt ohne Buchung.", safety: "Sicherheitsmodus", everyday: "Alltagsmodus", timeout: "Rückwechsel nach", remaining: "Noch", scanners: "Scanner", mode: "Modus", consume: "Verbrauchen", restock: "Einlagern", edit: "Mindestbestand",
+    locked: "Gesperrt", qtyN: "Menge {n}x (nächster Scan)", qty6: "Menge 6x (nächster Scan)", qty12: "Menge 12x (nächster Scan)", undo: "Rückgängig (letzte Buchung)", info: "Info (nächstes Produkt, ohne Buchung)", codes: "Steuerungsbarcodes", print: "Drucken", download: "Herunterladen", closeCodes: "Schließen", codeHint: "Erst den Modus oder die Menge scannen, dann das Produkt. Sperren beendet die Buchung sofort. Rückgängig macht die letzte Buchung zurück, Info zeigt das nächste Produkt ohne Buchung.", safety: "Sicherheitsmodus", everyday: "Alltagsmodus", timeout: "Rückwechsel nach", remaining: "Noch", scanners: "Scanner", mode: "Modus", consume: "Verbrauchen", restock: "Einlagern", edit: "Mindestbestand",
     products: "Produkte", search: "Suchen…", all: "Alle", lowOnly: "Knapp", editTitle: "Produkt bearbeiten",
     rule: "Lernregel (optional, Wort/Phrase aus Produktname, keine reine Marke)",
     name: "Name", brand: "Marke", category: "Kategorie", location: "Ort (z. B. Keller)", stock: "Bestand",
@@ -16,10 +16,10 @@ const TXT = {
       household: "Haushalt", drugstore: "Drogerie", pet: "Tier", other: "Sonstiges" },
   },
   en: {
-    title: "Scan2List", settings: "Settings", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
+    title: "Scan2List", tabCodes: "Codes", hIn: "In", hOut: "Out", hList: "List", hUndone: "cancelled", hCancel: "Cancel booking", settings: "Settings", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
     empty: "Nothing yet.", nameIt: "Give a name", save: "Save", track: "Track stock",
     low: "low", aiNote: "AI estimate, 10 % buffer deducted", storages: { fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" }, storage: "Storage", frozen: "Frozen", inFreezer: "❄ Freezer", soon: "expires soon (estimate)", mhd: "Set best-before", mhdFor: "Best-before for the latest purchase", mhdHint: "Day and month are enough, e.g. 1805", mhdUse: "Use the estimate", mhdInvalid: "Date not recognised", until: "until {d}", pieces: "pcs", soonOnly: "Expiring", firstOnly: "Use first", daysLeft: "about {n} days left", overdue: "Estimate exceeded", shelf: "Shelf life in days (empty = estimate: {n})", typical: "usually used up after {n} days", min: "Min", times: "× scanned", noPantry: "Pantry is turned off in the scanner options.",
-    locked: "Locked", qty2: "Quantity 2x (next scan)", qty6: "Quantity 6x (next scan)", qty12: "Quantity 12x (next scan)", undo: "Undo (last booking)", info: "Info (next product, no booking)", codes: "Control barcodes", print: "Print", download: "Download", closeCodes: "Close", codeHint: "Scan the mode first, then the products. Lock stops booking immediately.", safety: "Safety mode", everyday: "Everyday mode", timeout: "Reset after", remaining: "Remaining", scanners: "Scanners", mode: "Mode", consume: "Use up", restock: "Restock", edit: "Minimum stock",
+    locked: "Locked", qtyN: "Quantity {n}x (next scan)", qty6: "Quantity 6x (next scan)", qty12: "Quantity 12x (next scan)", undo: "Undo (last booking)", info: "Info (next product, no booking)", codes: "Control barcodes", print: "Print", download: "Download", closeCodes: "Close", codeHint: "Scan the mode first, then the products. Lock stops booking immediately.", safety: "Safety mode", everyday: "Everyday mode", timeout: "Reset after", remaining: "Remaining", scanners: "Scanners", mode: "Mode", consume: "Use up", restock: "Restock", edit: "Minimum stock",
     products: "Products", search: "Search…", all: "All", lowOnly: "Low", editTitle: "Edit product",
     rule: "Learning rule (optional, word/phrase from product name, not just a brand)",
     name: "Name", brand: "Brand", category: "Category", location: "Location (e.g. cellar)", stock: "Stock",
@@ -227,15 +227,17 @@ class Scan2ListPanel extends HTMLElement {
           <button type="button" data-tab="scan" aria-pressed="true"><ha-icon icon="mdi:barcode-scan"></ha-icon>${t.scan}</button>
           <button type="button" data-tab="shopping" aria-pressed="false"><ha-icon icon="mdi:cart-outline"></ha-icon>${t.shopping}</button>
           <button type="button" data-tab="products" aria-pressed="false"><ha-icon icon="mdi:package-variant-closed"></ha-icon>${t.inventory}</button>
+          <button type="button" data-tab="codes" aria-pressed="false"><ha-icon icon="mdi:barcode"></ha-icon>${t.tabCodes}</button>
           <button type="button" data-tab="settings" aria-pressed="false"><ha-icon icon="mdi:cog-outline"></ha-icon>${t.settings}</button>
         </nav>
         <div id="error" role="alert"></div>
         <section data-view="scan">
           <div id="cardslot"></div>
-          <div id="scanner-settings" class="surface" hidden><h2>${t.scannerSettings}</h2><div id="scanners"></div><button id="mode-codes" class="chip">${t.codes}</button></div>
+          <div id="scanner-settings" class="surface" hidden><h2>${t.scannerSettings}</h2><div id="scanners"></div></div>
           <div class="surface"><h2>${t.recent}</h2><div id="recent"></div></div>
         </section>
         <section data-view="shopping" hidden><div id="shoppingslot"></div></section>
+        <section data-view="codes" hidden><div class="surface" style="margin-top:0"><h2>${t.codes}</h2><div id="codesbox"></div></div></section>
         <section data-view="settings" hidden><div id="settingsbox"></div></section>
         <section data-view="products" hidden>
           <div class="surface" style="margin-top:0"><h2>${t.products} <span id="product-count" class="sub"></span></h2>
@@ -244,7 +246,6 @@ class Scan2ListPanel extends HTMLElement {
           <div class="surface" id="unknown-section"><h2>${t.unknown} <span id="unknown-count" class="sub"></span></h2><div id="unknown"></div></div>
         </section>
       </main>`;
-    this.querySelector("#mode-codes").addEventListener("click", () => this._showCodes());
     this._renderVersion();
     this.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => this._showView(button.dataset.tab)));
     this.querySelector("#panel-refresh").addEventListener("click", () => this._load());
@@ -361,6 +362,7 @@ class Scan2ListPanel extends HTMLElement {
     this.querySelectorAll("[data-view]").forEach(section => { section.hidden = section.dataset.view !== view; });
     if (view === "shopping" && this._shopping) this._shopping._refresh();
     if (view === "settings") this._loadSettings();
+    if (view === "codes") this._showCodes();
   }
 
   _call(service, data) {
@@ -526,6 +528,30 @@ class Scan2ListPanel extends HTMLElement {
     });
   }
 
+  _historyRow(h) {
+    const t = this._t;
+    const div = document.createElement("div"); div.className = "row";
+    const grow = document.createElement("div"); grow.className = "grow";
+    const name = document.createElement("div"); name.className = "name";
+    const label = h.kind === "in" ? t.hIn : h.kind === "out" ? t.hOut : t.hList;
+    const sign = h.kind === "in" ? "+" : h.kind === "out" ? "−" : "";
+    name.textContent = `${label} ${sign}${h.qty}× ${h.name || h.barcode}`;
+    if (h.undone) name.style.textDecoration = "line-through";
+    const sub = document.createElement("div"); sub.className = "sub";
+    const when = new Date(h.ts);
+    sub.textContent = [when.toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), h.undone ? t.hUndone : ""].filter(Boolean).join(" · ");
+    grow.append(name, sub); div.append(grow);
+    if (!h.undone) {
+      const b = document.createElement("button");
+      const icon = document.createElement("ha-icon"); icon.setAttribute("icon", "mdi:close"); b.append(icon);
+      const text = `${t.hCancel}: ${h.name || h.barcode}`;
+      b.title = text; b.setAttribute("aria-label", text);
+      b.addEventListener("click", () => this._call("undo_scan", { id: h.id }));
+      div.append(b);
+    }
+    return div;
+  }
+
   _askExpiry(item) {
     const t = this._t;
     const api = window.Scan2ListExpiry;
@@ -680,16 +706,9 @@ class Scan2ListPanel extends HTMLElement {
       .filter((p) => p.last_seen)
       .sort((a, b) => (a.last_seen < b.last_seen ? 1 : -1))
       .slice(0, 10);
-    byTime.forEach((p) => recent.append(this._row(p, (div, item) => {
-      if (pantryOn && item.stock > 0) {
-        const b = document.createElement("button");
-        const icon = document.createElement("ha-icon"); icon.setAttribute("icon", "mdi:calendar-edit"); b.append(icon);
-        b.title = t.mhd; b.setAttribute("aria-label", t.mhd);
-        b.addEventListener("click", () => this._askExpiry(item));
-        div.append(b);
-      }
-    })));
-    if (!byTime.length) empty(recent);
+    const history = this._data.history || [];
+    history.slice(0, 15).forEach((h) => recent.append(this._historyRow(h)));
+    if (!history.length) empty(recent);
 
     this._renderProducts(products, defMin, pantryOn);
 
@@ -770,16 +789,16 @@ class Scan2ListPanel extends HTMLElement {
   _showCodes() {
     const t = this._t;
     const codes = this._data.control_codes;
-    if (!codes || !window.Scan2ListControlCodes) return;
-    const dialog = document.createElement("dialog");
-    dialog.setAttribute("aria-label", t.codes);
-    const title = document.createElement("h2"); title.textContent = t.codes;
-    const description = document.createElement("p"); description.textContent = t.codeHint;
+    const box = this.querySelector("#codesbox");
+    if (!codes || !window.Scan2ListControlCodes || !box || box.dataset.ready === JSON.stringify(Object.keys(codes))) return;
+    box.dataset.ready = JSON.stringify(Object.keys(codes));
+    box.replaceChildren();
+    const description = document.createElement("p"); description.className = "sub"; description.textContent = t.codeHint;
     const canvas = document.createElement("canvas");
-    canvas.style.cssText = "width:100%;height:auto;max-height:58dvh;object-fit:contain;background:white;border-radius:12px";
-    window.Scan2ListControlCodes.draw(canvas, Object.entries(codes).map(([code, mode]) => [code, t[mode]]));
+    canvas.style.cssText = "width:100%;height:auto;object-fit:contain;background:white;border-radius:12px";
+    window.Scan2ListControlCodes.draw(canvas, Object.entries(codes).map(([code, mode]) => [code, t[mode] || (/^qty\d+$/.test(mode) ? t.qtyN.replace("{n}", mode.slice(3)) : mode)]));
     const actions = document.createElement("div");
-    actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px";
+    actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:12px 0";
     const button = (label, action) => {
       const b = document.createElement("button"); b.textContent = label;
       b.addEventListener("click", action); actions.append(b);
@@ -796,17 +815,13 @@ class Scan2ListPanel extends HTMLElement {
       const doc = popup.document;
       doc.title = t.codes;
       const image = doc.createElement("img");
-      image.style.cssText = "width:150mm;max-width:100%;height:auto;display:block;margin:auto";
+      image.style.cssText = "width:190mm;max-width:100%;height:auto;display:block;margin:auto";
       image.onload = () => { popup.focus(); popup.print(); };
       image.src = canvas.toDataURL("image/png");
       doc.body.append(image);
     });
     button(t.download, download);
-    button(t.closeCodes, () => dialog.close());
-    dialog.append(title, description, canvas, actions);
-    dialog.addEventListener("close", () => dialog.remove(), {once:true});
-    this.querySelector(".s2l").append(dialog);
-    dialog.showModal();
+    box.append(description, actions, canvas);
   }
 }
 

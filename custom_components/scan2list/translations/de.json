@@ -451,6 +451,16 @@
           "description": "Datum auf der Packung."
         }
       }
+    },
+    "undo_scan": {
+      "name": "Buchung stornieren",
+      "description": "Nimmt eine Buchung aus dem Verlauf zurück (Bestand und Einkaufsliste).",
+      "fields": {
+        "id": {
+          "name": "Buchung",
+          "description": "Buchungs-ID aus dem Verlauf."
+        }
+      }
     }
   },
   "exceptions": {
@@ -477,6 +487,9 @@
     },
     "no_stock": {
       "message": "Für {barcode} ist kein Bestand erfasst."
+    },
+    "cannot_cancel": {
+      "message": "Diese Buchung wurde schon storniert oder existiert nicht mehr."
     }
   }
 }

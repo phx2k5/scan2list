@@ -451,6 +451,16 @@
           "description": "Date on the package."
         }
       }
+    },
+    "undo_scan": {
+      "name": "Cancel booking",
+      "description": "Takes back a booking from the history (stock and shopping list).",
+      "fields": {
+        "id": {
+          "name": "Booking",
+          "description": "Booking ID from the history."
+        }
+      }
     }
   },
   "exceptions": {
@@ -477,6 +487,9 @@
     },
     "no_stock": {
       "message": "No stock is tracked for {barcode}."
+    },
+    "cannot_cancel": {
+      "message": "This booking was already cancelled or no longer exists."
     }
   }
 }

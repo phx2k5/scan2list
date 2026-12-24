@@ -160,6 +160,7 @@ SET_QUANTITY_SCHEMA = vol.Schema(
         vol.Optional("entry_id"): cv.string,
     }
 )
+UNDO_SCAN_SCHEMA = vol.Schema({vol.Required("id"): cv.string})
 SET_EXPIRY_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_BARCODE): cv.string,
@@ -316,6 +317,10 @@ def ws_products(
             "default_min_stock": default_min,
             "categories": list(CATEGORIES),
             "control_codes": {**CONTROL_CODES, **ACTION_LABELS},
+            "history": [
+                {k: v for k, v in h.items() if k not in ("snap", "after")}
+                for h in data.db.history
+            ],
             "scanners": [
                 {
                     "entry_id": p.entry.entry_id,
@@ -536,6 +541,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         for proc in procs:
             proc.set_next_quantity(call.data["quantity"])
 
+    async def _undo_scan(call: ServiceCall) -> None:
+        rec = db.get_history(call.data["id"])
+        procs = _loaded_processors(hass)
+        if rec is None or rec["undone"] or not procs:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="cannot_cancel"
+            )
+        proc = next(
+            (p for p in procs if p.entry.entry_id == rec.get("entry_id")), procs[0]
+        )
+        await proc.async_revert({**rec, "hid": rec["id"]})
+        _db_changed()
+
     async def _set_expiry(call: ServiceCall) -> None:
         barcode = normalize(call.data[ATTR_BARCODE])
         expires = call.data.get("expires")
@@ -674,6 +692,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     hass.services.async_register(
         DOMAIN, "set_quantity", _set_quantity, schema=SET_QUANTITY_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, "undo_scan", _undo_scan, schema=UNDO_SCAN_SCHEMA
     )
     hass.services.async_register(
         DOMAIN, "set_expiry", _set_expiry, schema=SET_EXPIRY_SCHEMA

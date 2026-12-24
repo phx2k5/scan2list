@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "scan2list"
-VERSION: Final = "0.11.1"
+VERSION: Final = "0.13.0"
 
 # Config entry keys
 CONF_TODO_ENTITY: Final = "todo_entity"
@@ -69,13 +69,11 @@ CONTROL_CODES: Final = {
     "S2L-LOCK": MODE_LOCKED,
 }
 # Printable commands that are not mode switches (value = label key for the panel).
-QUANTITY_CODES: Final = {"S2L-QTY-2": 2, "S2L-QTY-6": 6, "S2L-QTY-12": 12}
+QUANTITY_CODES: Final = {f"S2L-QTY-{n}": n for n in (*range(2, 11), 12)}
 CODE_UNDO: Final = "S2L-UNDO"
 CODE_INFO: Final = "S2L-INFO"
 ACTION_LABELS: Final = {
-    "S2L-QTY-2": "qty2",
-    "S2L-QTY-6": "qty6",
-    "S2L-QTY-12": "qty12",
+    **{code: f"qty{n}" for code, n in QUANTITY_CODES.items()},
     CODE_UNDO: "undo",
     CODE_INFO: "info",
 }

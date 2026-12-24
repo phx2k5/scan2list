@@ -24,18 +24,21 @@
     const quiet = 12 * module;
     const codes = entries.map(([text, label]) => ({text, label, pattern: encode(text)}));
     const width = code => code.pattern.join("").split("").reduce((sum, n) => sum + Number(n), 0) * module;
-    canvas.width = Math.max(...codes.map(width)) + 2 * quiet;
-    canvas.height = codes.length * 250;
+    const cols = codes.length > 8 ? 2 : 1;
+    const cell = Math.max(...codes.map(width)) + 2 * quiet;
+    canvas.width = cell * cols;
+    canvas.height = Math.ceil(codes.length / cols) * 250;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#000";
     ctx.textAlign = "center";
     for (const [i, code] of codes.entries()) {
-      const y = i * 250;
+      const y = Math.floor(i / cols) * 250;
+      const cx = (i % cols) * cell + cell / 2;
       ctx.font = "bold 28px sans-serif";
-      ctx.fillText(code.label, canvas.width / 2, y + 34);
-      let x = Math.floor((canvas.width - width(code)) / 2);
+      ctx.fillText(code.label, cx, y + 34);
+      let x = Math.floor(cx - width(code) / 2);
       let black = true;
       for (const n of code.pattern.join("")) {
         const w = Number(n) * module;
@@ -44,7 +47,7 @@
         x += w;
       }
       ctx.font = "22px monospace";
-      ctx.fillText(code.text, canvas.width / 2, y + 216);
+      ctx.fillText(code.text, cx, y + 216);
     }
     return canvas;
   }

@@ -142,3 +142,39 @@ async def test_settings_websocket(
             }
         )
         assert not (await client.receive_json())["success"], bad
+
+
+async def test_quantity_codes_two_to_ten() -> None:
+    from custom_components.scan2list.const import ACTION_LABELS, QUANTITY_CODES
+
+    assert [QUANTITY_CODES[f"S2L-QTY-{n}"] for n in range(2, 11)] == list(range(2, 11))
+    assert QUANTITY_CODES["S2L-QTY-12"] == 12
+    assert ACTION_LABELS["S2L-QTY-7"] == "qty7"
+
+
+async def test_history_cancel_old_booking(
+    hass: HomeAssistant, shopping_list, milk
+) -> None:
+    await _setup(hass, pantry_enabled=True, duplicate_window=0)
+    await _scan(hass, "S2L-RESTOCK")
+    await _scan(hass, "S2L-QTY-3")
+    await _scan(hass, MILK)  # +3
+    await _scan(hass, "S2L-CONSUME")
+    await _scan(hass, MILK)  # -1
+    history = _db(hass).history
+    assert [h["kind"] for h in history] == ["out", "in"]
+    assert history[1]["qty"] == 3 and _db(hass).get(MILK)["stock"] == 2
+    # cancel the older booking (the wrongly scanned restock), not the last one
+    await hass.services.async_call(
+        "scan2list", "undo_scan", {"id": history[1]["id"]}, blocking=True
+    )
+    assert _db(hass).get(MILK)["stock"] == 0
+    assert _db(hass).history[1]["undone"] is True
+    # cancelling twice is refused
+    import pytest
+    from homeassistant.exceptions import ServiceValidationError
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "scan2list", "undo_scan", {"id": history[1]["id"]}, blocking=True
+        )

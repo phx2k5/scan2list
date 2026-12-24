@@ -25,6 +25,7 @@ Reine Home-Assistant-Integration in Python: kein n8n, keine KI-Pflicht, keine In
 - **Kategorien**: automatisch aus Open Facts, eigener Wortliste und optionaler KI; Ort pro Produkt; Suche und Filter
 - **Mehrere Barcodes pro Produkt** (`scan2list.add_barcode`), Einkaufsmodus nach Kategorien sortiert
 - **Haltbarkeit schätzen** (ohne MHD-Eingabe): Sensor „Bald abgelaufen“ und Hinweis auf der Scan2List-Seite; Schätzwerte aus eigener Tabelle, pro Produkt änderbar
+- **Verlauf mit Storno**: „Zuletzt gescannt“ zeigt Zugang/Abgang und Menge, mit X lässt sich jede Buchung zurücknehmen
 - **Chargen und freiwilliges MHD**: jeder Einkauf wird getrennt geführt (ältester zuerst); ein echtes MHD kannst du optional pro Einkauf eintragen (`1805` genügt), sonst bleibt die Schätzung
 - **Lagerort** (Kühlschrank/Vorrat/Gefrierer) pro Produkt oder pro Scanner, mit eigener Haltbarkeit für den Gefrierer
 - **Automatische Sicherung**: wöchentliche JSON-Sicherung in `scan2list_backups/` (die letzten 8), zusätzlich vor jedem Import mit „Ersetzen“
@@ -115,7 +116,7 @@ Mit aktivierter Vorratsverwaltung lassen sich Scanner ohne Handy oder Dashboard 
 | `S2L-RESTOCK` | Einlagern |
 | `S2L-CONSUME` | Verbrauchen |
 | `S2L-LOCK` | Gesperrt – Produktbuchungen werden ignoriert |
-| `S2L-QTY-2` / `S2L-QTY-6` / `S2L-QTY-12` | Menge für den **nächsten** Scan (danach wieder 1) |
+| `S2L-QTY-2` bis `S2L-QTY-10` und `S2L-QTY-12` | Menge für den **nächsten** Scan (danach wieder 1) |
 | `S2L-UNDO` | Letzte Buchung dieses Scanners rückgängig machen (innerhalb von 10 Minuten) |
 | `S2L-INFO` | Das nächste Produkt nur anzeigen (Bestand, Lagerort, Resttage), ohne zu buchen |
 

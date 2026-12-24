@@ -629,6 +629,44 @@ class ScanProcessor:
             category=entry.get("category"),
         )
 
+    def _record(self, journal: dict[str, Any], kind: str) -> None:
+        """Keep a booking for undo and for the history list."""
+        journal.update(kind=kind, entry_id=self.entry.entry_id)
+        journal["hid"] = self._db.log_history(journal)
+        self._journal = journal
+
+    async def async_revert(self, rec: dict[str, Any]) -> int | None:
+        """Take one booking back: stock and shopping list entry."""
+        barcode = rec["barcode"]
+        stock = None
+        if rec.get("delta"):
+            entry = self._db.get(barcode)
+            if entry is not None:
+                if rec.get("snap") is not None and entry.get("stock") == rec.get("after"):
+                    stock = self._db.restore_stock(barcode, rec["snap"])
+                else:
+                    stock = self._db.change_stock(barcode, -rec["delta"])
+        if rec.get("list_added"):
+            try:
+                found = await self._find_on_list(rec["list_added"])
+                if found:
+                    await self.hass.services.async_call(
+                        TODO_DOMAIN,
+                        "remove_item",
+                        {
+                            "entity_id": self.todo_entity,
+                            "item": found.get("uid") or found["summary"],
+                        },
+                        blocking=True,
+                    )
+            except (HomeAssistantError, ValueError) as err:
+                _LOGGER.warning("Could not remove %s: %s", rec["list_added"], err)
+        self._db.mark_undone(rec.get("hid") or rec.get("id"))
+        if self._journal and self._journal.get("hid") == (rec.get("hid") or rec.get("id")):
+            self._journal = None
+        self._last_scan.pop(barcode, None)
+        return stock
+
     async def _undo(self, scanner: str | None) -> ScanResult:
         """Reverse the last booking of this scanner (stock and list entry)."""
         journal, self._journal = self._journal, None
@@ -645,29 +683,7 @@ class ScanProcessor:
                 self.mode,
             )
         barcode = journal["barcode"]
-        stock = None
-        if journal["delta"]:
-            entry = self._db.get(barcode)
-            if entry is not None:
-                if "snap" in journal and entry.get("stock") == journal.get("after"):
-                    stock = self._db.restore_stock(barcode, journal["snap"])
-                else:
-                    stock = self._db.change_stock(barcode, -journal["delta"])
-        if journal["list_added"]:
-            try:
-                found = await self._find_on_list(journal["list_added"])
-                if found:
-                    await self.hass.services.async_call(
-                        TODO_DOMAIN,
-                        "remove_item",
-                        {
-                            "entity_id": self.todo_entity,
-                            "item": found.get("uid") or found["summary"],
-                        },
-                        blocking=True,
-                    )
-            except (HomeAssistantError, ValueError) as err:
-                _LOGGER.warning("Could not remove %s: %s", journal["list_added"], err)
+        stock = await self.async_revert(journal)
         self._last_scan.pop(barcode, None)
         return ScanResult(
             barcode,
@@ -704,6 +720,7 @@ class ScanProcessor:
             "item": None,
             "delta": 0,
             "list_added": None,
+            "quantity": quantity,
             "at": time.monotonic(),
         }
 
@@ -749,7 +766,7 @@ class ScanProcessor:
             snap = self._db.snapshot_stock(barcode)
             stock = self._db.change_stock(barcode, quantity)
             journal.update(item=item, delta=stock - before, snap=snap, after=stock)
-            self._journal = journal
+            self._record(journal, "in")
             if known:
                 self.schedule_ai_shelf(barcode)
             if self._opt(CONF_COMPLETE_ON_RESTOCK, DEFAULT_COMPLETE_ON_RESTOCK):
@@ -766,7 +783,7 @@ class ScanProcessor:
             snap = self._db.snapshot_stock(barcode)
             stock = self._db.change_stock(barcode, -quantity)
             journal.update(item=item, delta=stock - before, snap=snap, after=stock)
-            self._journal = journal
+            self._record(journal, "out")
             min_stock = entry.get("min_stock")
             if min_stock is None:
                 min_stock = int(self._opt(CONF_DEFAULT_MIN_STOCK, DEFAULT_MIN_STOCK))
@@ -797,7 +814,7 @@ class ScanProcessor:
             _LOGGER.error("Could not add %s to %s: %s", item, self.todo_entity, err)
             return result(RESULT_ERROR, item, stock)
         journal.update(item=item, list_added=list_text)
-        self._journal = journal
+        self._record(journal, "list")
         if not known:
             self._db.set_list_item(barcode, item)
         _LOGGER.info("Added %s (%s) to %s", item, barcode, self.todo_entity)

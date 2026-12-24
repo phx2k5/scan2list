@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from typing import Any
+from uuid import uuid4
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
@@ -40,6 +41,8 @@ PRODUCT_KEYS = (
     "batches",
 )
 
+HISTORY_LIMIT = 40
+
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
@@ -52,18 +55,63 @@ class ProductDatabase:
         """Init the store."""
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self._products: dict[str, dict[str, Any]] = {}
+        self._history: list[dict[str, Any]] = []
+
+    @property
+    def history(self) -> list[dict[str, Any]]:
+        """Recent bookings, newest first."""
+        return self._history
+
+    def log_history(self, journal: dict[str, Any]) -> str:
+        """Remember one booking so it can be cancelled later."""
+        hid = uuid4().hex[:8]
+        qty = abs(journal.get("delta") or 0) or journal.get("quantity") or 1
+        self._history.insert(
+            0,
+            {
+                "id": hid,
+                "ts": _now(),
+                "barcode": journal["barcode"],
+                "name": journal.get("name") or journal.get("item"),
+                "kind": journal["kind"],
+                "qty": qty,
+                "delta": journal.get("delta") or 0,
+                "list_added": journal.get("list_added"),
+                "snap": journal.get("snap"),
+                "after": journal.get("after"),
+                "entry_id": journal.get("entry_id"),
+                "undone": False,
+            },
+        )
+        del self._history[HISTORY_LIMIT:]
+        self._schedule_save()
+        return hid
+
+    def get_history(self, hid: str) -> dict[str, Any] | None:
+        """One booking by id."""
+        return next((h for h in self._history if h["id"] == hid), None)
+
+    def mark_undone(self, hid: str | None) -> None:
+        """Flag a booking as cancelled."""
+        if hid and (rec := self.get_history(hid)):
+            rec["undone"] = True
+            self._schedule_save()
+
+    def _payload(self) -> dict[str, Any]:
+        return {"products": self._products, "history": self._history}
 
     async def async_load(self) -> None:
         """Load from disk."""
         data = await self._store.async_load()
         self._products = (data or {}).get("products", {})
+        self._history = (data or {}).get("history", [])
 
     def _schedule_save(self) -> None:
-        self._store.async_delay_save(lambda: {"products": self._products}, SAVE_DELAY)
+        self._store.async_delay_save(self._payload, SAVE_DELAY)
 
     async def async_save_now(self) -> None:
         """Write to disk right away (on unload)."""
-        await self._store.async_save({"products": self._products})
+        await self._store.async_save(self._payload())
 
     def resolve(self, barcode: str) -> str:
         """Return the main barcode of a product (follows one alias hop)."""
