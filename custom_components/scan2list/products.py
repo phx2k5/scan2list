@@ -15,6 +15,7 @@ from .const import SOURCE_MANUAL, STORAGE_KEY, STORAGE_VERSION
 
 SAVE_DELAY = 10
 PRODUCT_KEYS = (
+    "opened",
     "name",
     "brand",
     "source",
@@ -376,7 +377,44 @@ class ProductDatabase:
             held = batches.take(entry, old - new, self._urgency(entry))
             if held:
                 entry["hold_days"] = [*entry.get("hold_days", []), *held][-5:]
+        if new <= 0:
+            entry.pop("opened", None)
         batches.sync(entry)
+
+    def set_opened(self, barcode: str, opened: bool) -> bool:
+        """Mark the pack in use; it should be used up first."""
+        entry = self._products.get(self.resolve(barcode))
+        if entry is None or not (entry.get("stock") or 0) > 0:
+            return False
+        if opened:
+            entry["opened"] = _now()
+        else:
+            entry.pop("opened", None)
+        self._schedule_save()
+        return True
+
+    def thaw(self, barcode: str) -> bool:
+        """Take a product out of the freezer; thawed food counts from now."""
+        from .shelf_life import storage_of
+
+        entry = self._products.get(self.resolve(barcode))
+        if entry is None or storage_of(entry) != "freezer":
+            return False
+        entry.pop("storage", None)
+        new = storage_of(entry)
+        if new == "freezer":
+            entry["storage"] = "fridge"
+            new = "fridge"
+        if (entry.get("stock") or 0) > 0:
+            batches.migrate(entry)
+            now = _now()
+            for batch in entry["batches"]:
+                if not batch.get("expires"):
+                    batch["at"] = now
+                batch["storage"] = new
+            batches.sync(entry)
+        self._schedule_save()
+        return True
 
     def set_storage(
         self, barcode: str, storage: str | None, restart: bool = True

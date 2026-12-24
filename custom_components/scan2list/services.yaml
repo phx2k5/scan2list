@@ -115,6 +115,23 @@ set_quantity:
       required: false
       selector:
         text:
+set_opened:
+  fields:
+    barcode:
+      required: true
+      selector:
+        text:
+    opened:
+      required: false
+      default: true
+      selector:
+        boolean:
+thaw:
+  fields:
+    barcode:
+      required: true
+      selector:
+        text:
 undo_scan:
   fields:
     id:

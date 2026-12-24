@@ -1,3 +1,11 @@
+## Scan2List 0.14.0 – Neues Design und schlanke Bestandsverwaltung
+
+- Die fünf Reiter stehen in einer Zeile. Auf dem Handy sitzt die Leiste fest unten.
+- Produkte lassen sich nach Lagerort (Kühlschrank, Vorrat, Gefrierer) gruppieren, Schalter „Nach Lagerort“ über der Liste.
+- Packungen können als angebrochen markiert werden und kommen beim Filter „Zuerst verbrauchen“ nach vorn. Neuer Dienst `scan2list.set_opened`.
+- Auftauen mit einem Tipp (Dienst `scan2list.thaw`), die Haltbarkeit zählt ab dann neu.
+- Seltene Aktionen pro Produkt liegen hinter dem Knopf „Mehr“, damit die Zeile übersichtlich bleibt.
+
 ## Scan2List 0.13.1 – Korrekturen bei Buchung und Storno
 
 - Eine Buchung erzeugt nur noch einen Verlaufseintrag, auch wenn sie zusätzlich auf die Einkaufsliste geht. Doppeltes Stornieren buchte vorher zu viel zurück.

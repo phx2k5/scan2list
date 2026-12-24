@@ -461,6 +461,30 @@
           "description": "Booking ID from the history."
         }
       }
+    },
+    "set_opened": {
+      "name": "Mark as opened",
+      "description": "Marks the pack as opened so it is used first.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC."
+        },
+        "opened": {
+          "name": "Opened",
+          "description": "Yes or no."
+        }
+      }
+    },
+    "thaw": {
+      "name": "Thaw",
+      "description": "Takes a product out of the freezer; shelf life counts from now.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC."
+        }
+      }
     }
   },
   "exceptions": {
@@ -490,6 +514,9 @@
     },
     "cannot_cancel": {
       "message": "This booking was already cancelled or no longer exists."
+    },
+    "not_frozen": {
+      "message": "This product is not in the freezer."
     }
   }
 }

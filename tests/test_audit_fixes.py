@@ -6,8 +6,9 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
+import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .test_integration import TODO, _items, _scan, _setup
 from .test_v02 import MILK, _call, milk  # noqa: F401
@@ -127,3 +128,25 @@ async def test_expiring_speaks_partial_quantity(
     await _scan(hass, MILK)
     result = await _call(hass, "pantry_report", {"what": "expiring"}, True)
     assert "1 von 7 Milch überfällig" in result["text"]
+
+
+async def test_opened_and_thaw(hass: HomeAssistant, shopping_list, milk) -> None:
+    await _setup(hass, pantry_enabled=True, duplicate_window=0)
+    await _scan(hass, "S2L-RESTOCK")
+    await _scan(hass, MILK)
+    await _call(hass, "set_opened", {"barcode": MILK})
+    assert _db(hass).get(MILK)["opened"]
+    await _call(hass, "set_opened", {"barcode": MILK, "opened": False})
+    assert "opened" not in _db(hass).get(MILK)
+    await _call(hass, "set_opened", {"barcode": MILK})
+    await _scan(hass, "S2L-CONSUME")
+    await _scan(hass, MILK)  # used up -> no longer opened
+    assert "opened" not in _db(hass).get(MILK)
+    with pytest.raises(ServiceValidationError):
+        await _call(hass, "thaw", {"barcode": MILK})
+    await _scan(hass, "S2L-RESTOCK")
+    await _scan(hass, MILK)
+    await _call(hass, "set_storage", {"barcode": MILK, "storage": "freezer"})
+    assert _db(hass).get(MILK)["batches"][-1]["storage"] == "freezer"
+    await _call(hass, "thaw", {"barcode": MILK})
+    assert _db(hass).get(MILK)["batches"][-1]["storage"] == "fridge"

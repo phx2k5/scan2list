@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "scan2list"
-VERSION: Final = "0.13.1"
+VERSION: Final = "0.14.0"
 
 # Config entry keys
 CONF_TODO_ENTITY: Final = "todo_entity"

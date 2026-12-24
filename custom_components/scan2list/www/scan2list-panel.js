@@ -2,7 +2,7 @@
  * Own code, MIT. Uses the scan2list-card element for the camera. */
 const TXT = {
   de: {
-    title: "Scan2List", tabCodes: "Codes", hIn: "Zugang", hOut: "Abgang", hList: "Liste", hUndone: "storniert", hCancel: "Buchung stornieren", settings: "Einstellungen", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
+    title: "Scan2List", tabCodes: "Codes", byStorage: "Nach Lagerort", byCategory: "Nach Kategorie", opened: "Angebrochen", markOpened: "Als angebrochen markieren", unmarkOpened: "Nicht mehr angebrochen", thaw: "Auftauen", more: "Mehr Aktionen", noStock: "Ohne Bestand", hIn: "Zugang", hOut: "Abgang", hList: "Liste", hUndone: "storniert", hCancel: "Buchung stornieren", settings: "Einstellungen", scan: "Scannen", shopping: "Einkaufen", inventory: "Produkte", scannerSettings: "Scanner-Modus", refresh: "Aktualisieren", decrease: "Bestand verringern", increase: "Bestand erhöhen", recent: "Zuletzt gescannt", pantry: "Vorrat", unknown: "Unbekannte Produkte",
     empty: "Noch nichts.", nameIt: "Name vergeben", save: "Speichern", track: "Bestand führen",
     low: "knapp", aiNote: "KI-Schätzung, 10 % Puffer abgezogen", storages: { fridge: "Kühlschrank", pantry: "Vorrat", freezer: "Gefrierer" }, storage: "Lagerort", frozen: "Eingefroren", inFreezer: "❄ Gefrierer", soon: "bald ablaufen (Schätzung)", mhd: "MHD eintragen", mhdFor: "MHD für den letzten Einkauf", mhdHint: "Tag und Monat genügen, z. B. 1805", mhdUse: "Schätzung nutzen", mhdInvalid: "Datum nicht erkannt", until: "bis {d}", pieces: "Stück", soonOnly: "Bald ablaufen", firstOnly: "Zuerst verbrauchen", daysLeft: "ca. {n} Tage übrig", overdue: "Schätzung überschritten", shelf: "Haltbarkeit in Tagen (leer = Schätzung: {n})", typical: "meist nach {n} Tagen verbraucht", min: "Min", times: "× gescannt", noPantry: "Vorratsverwaltung ist in den Scanner-Optionen ausgeschaltet.",
     locked: "Gesperrt", qtyN: "Menge {n}x (nächster Scan)", qty6: "Menge 6x (nächster Scan)", qty12: "Menge 12x (nächster Scan)", undo: "Rückgängig (letzte Buchung)", info: "Info (nächstes Produkt, ohne Buchung)", codes: "Steuerungsbarcodes", print: "Drucken", download: "Herunterladen", closeCodes: "Schließen", codeHint: "Erst den Modus oder die Menge scannen, dann das Produkt. Sperren beendet die Buchung sofort. Rückgängig macht die letzte Buchung zurück, Info zeigt das nächste Produkt ohne Buchung.", safety: "Sicherheitsmodus", everyday: "Alltagsmodus", timeout: "Rückwechsel nach", remaining: "Noch", scanners: "Scanner", mode: "Modus", consume: "Verbrauchen", restock: "Einlagern", edit: "Mindestbestand",
@@ -16,7 +16,7 @@ const TXT = {
       household: "Haushalt", drugstore: "Drogerie", pet: "Tier", other: "Sonstiges" },
   },
   en: {
-    title: "Scan2List", tabCodes: "Codes", hIn: "In", hOut: "Out", hList: "List", hUndone: "cancelled", hCancel: "Cancel booking", settings: "Settings", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
+    title: "Scan2List", tabCodes: "Codes", byStorage: "By location", byCategory: "By category", opened: "Opened", markOpened: "Mark as opened", unmarkOpened: "No longer opened", thaw: "Thaw", more: "More actions", noStock: "Out of stock", hIn: "In", hOut: "Out", hList: "List", hUndone: "cancelled", hCancel: "Cancel booking", settings: "Settings", scan: "Scan", shopping: "Shopping", inventory: "Products", scannerSettings: "Scanner mode", refresh: "Refresh", decrease: "Decrease stock", increase: "Increase stock", recent: "Recently scanned", pantry: "Pantry", unknown: "Unknown products",
     empty: "Nothing yet.", nameIt: "Give a name", save: "Save", track: "Track stock",
     low: "low", aiNote: "AI estimate, 10 % buffer deducted", storages: { fridge: "Fridge", pantry: "Pantry", freezer: "Freezer" }, storage: "Storage", frozen: "Frozen", inFreezer: "❄ Freezer", soon: "expires soon (estimate)", mhd: "Set best-before", mhdFor: "Best-before for the latest purchase", mhdHint: "Day and month are enough, e.g. 1805", mhdUse: "Use the estimate", mhdInvalid: "Date not recognised", until: "until {d}", pieces: "pcs", soonOnly: "Expiring", firstOnly: "Use first", daysLeft: "about {n} days left", overdue: "Estimate exceeded", shelf: "Shelf life in days (empty = estimate: {n})", typical: "usually used up after {n} days", min: "Min", times: "× scanned", noPantry: "Pantry is turned off in the scanner options.",
     locked: "Locked", qtyN: "Quantity {n}x (next scan)", qty6: "Quantity 6x (next scan)", qty12: "Quantity 12x (next scan)", undo: "Undo (last booking)", info: "Info (next product, no booking)", codes: "Control barcodes", print: "Print", download: "Download", closeCodes: "Close", codeHint: "Scan the mode first, then the products. Lock stops booking immediately.", safety: "Safety mode", everyday: "Everyday mode", timeout: "Reset after", remaining: "Remaining", scanners: "Scanners", mode: "Mode", consume: "Use up", restock: "Restock", edit: "Minimum stock",
@@ -90,6 +90,7 @@ class Scan2ListPanel extends HTMLElement {
     this._data = { products: [], default_min_stock: 1, scanners: [], categories: [] };
     this._query = "";
     this._filter = "all";
+    this._group = "category";
     this._built = false;
     this._view = "scan";
   }
@@ -181,10 +182,15 @@ class Scan2ListPanel extends HTMLElement {
         .s2l-nav button { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:5px; font:inherit; font-size:11.5px; font-weight:600; background:transparent; border:0; border-radius:11px; min-height:56px; padding:6px 2px; color:var(--secondary-text-color); cursor:pointer; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .s2l-nav button[aria-pressed=true] { color:var(--primary-color); background:var(--s2l-tint); }
         .s2l-nav ha-icon { --mdc-icon-size:23px; }
+        @media (max-width: 700px) {
+          .s2l { padding-bottom:96px; }
+          .s2l-nav { position:fixed; left:8px; right:8px; bottom:8px; z-index:5; margin:0; box-shadow:0 4px 18px rgba(0,0,0,.22); }
+          .s2l-nav button { min-height:52px; font-size:10.5px; }
+        }
         .s2l section { min-width:0; }
         .s2l .surface { border:1px solid var(--divider-color); background:var(--card-background-color); padding:16px; border-radius:20px; margin-top:14px; }
         .s2l h2 { margin:0 0 12px; font-size:18px; font-weight:650; letter-spacing:-.2px; }
-        .s2l .row { display:flex; align-items:center; gap:10px; padding:12px 0; min-width:0; border-bottom:1px solid var(--divider-color); }
+        .s2l .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 0; min-width:0; border-bottom:1px solid var(--divider-color); }
         .s2l .row:last-child { border-bottom:0; padding-bottom:0; }
         .s2l .row .grow { flex:1; min-width:0; }
         .s2l .name { font-weight:600; font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
@@ -424,13 +430,20 @@ class Scan2ListPanel extends HTMLElement {
     if (pantryOn && named.some((p) => p.expiring)) chip("soon", `${t.soonOnly} (${named.filter((p) => p.expiring).length})`);
     cats.sort((a, b) => this._catName(a).localeCompare(this._catName(b)));
     cats.forEach((c) => chip("cat:" + c, this._catName(c)));
+    if (pantryOn) {
+      const g = document.createElement("button");
+      g.className = "chip"; g.style.marginInlineStart = "auto";
+      g.textContent = this._group === "storage" ? t.byCategory : t.byStorage;
+      g.addEventListener("click", () => { this._group = this._group === "storage" ? "category" : "storage"; this._renderLists(); });
+      chips.append(g);
+    }
 
     const q = this._query;
     const list = named
       .filter((p) => {
         if (this._filter === "low" && !isLow(p)) return false;
         if (this._filter === "soon" && !p.expiring) return false;
-        if (this._filter === "first" && (p.days_left === null || p.days_left === undefined)) return false;
+        if (this._filter === "first" && (p.days_left === null || p.days_left === undefined) && !p.opened) return false;
         if (this._filter.startsWith("cat:") && p.category !== this._filter.slice(4)) return false;
         if (!q) return true;
         const hay = [p.name, p.brand, p.location, this._catName(p.category), ...(p.barcodes || [p.barcode])]
@@ -441,7 +454,7 @@ class Scan2ListPanel extends HTMLElement {
       })
       .sort((a, b) =>
         this._filter === "first" || this._filter === "soon"
-          ? (a.days_left ?? 9999) - (b.days_left ?? 9999) || a.name.localeCompare(b.name)
+          ? (a.days_left ?? 9999) - (a.opened ? 1000 : 0) - ((b.days_left ?? 9999) - (b.opened ? 1000 : 0)) || a.name.localeCompare(b.name)
           : a.name.localeCompare(b.name));
 
     const box = this.querySelector("#pantry");
@@ -459,17 +472,24 @@ class Scan2ListPanel extends HTMLElement {
     }
     const groups = new Map();
     list.forEach((p) => {
-      const key = p.category || "";
+      const key = this._group === "storage" && pantryOn
+        ? (p.stock > 0 ? p.storage_effective || "pantry" : "none")
+        : p.category || "";
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(p);
     });
+    const byStorage = this._group === "storage" && pantryOn;
+    const order = ["fridge", "pantry", "freezer", "none"];
     [...groups.keys()]
-      .sort((a, b) => (a === "" ? 1 : b === "" ? -1 : this._catName(a).localeCompare(this._catName(b))))
+      .sort((a, b) => byStorage ? order.indexOf(a) - order.indexOf(b)
+        : (a === "" ? 1 : b === "" ? -1 : this._catName(a).localeCompare(this._catName(b))))
       .forEach((key) => {
         const h = document.createElement("h3");
         const icon = document.createElement("ha-icon");
         icon.setAttribute("icon", ({dairy:"mdi:cheese",meat_fish:"mdi:fish",fruit_veg:"mdi:carrot",bakery:"mdi:bread-slice-outline",drinks:"mdi:bottle-soda-outline",snacks_sweets:"mdi:cookie-outline",frozen:"mdi:snowflake",pantry:"mdi:food-variant",household:"mdi:spray-bottle",drugstore:"mdi:toothbrush",pet:"mdi:paw"})[key] || "mdi:tag-outline");
-        const label = document.createElement("span"); label.textContent = this._catName(key);
+        const label = document.createElement("span");
+        label.textContent = byStorage ? (key === "none" ? t.noStock : t.storages[key]) : this._catName(key);
+        if (byStorage) icon.setAttribute("icon", ({fridge:"mdi:fridge-outline",pantry:"mdi:cupboard-outline",freezer:"mdi:snowflake",none:"mdi:package-variant"})[key]);
         const count = document.createElement("span"); count.className = "group-count"; count.textContent = groups.get(key).length;
         h.append(icon,label,count);
         box.append(h);
@@ -485,6 +505,10 @@ class Scan2ListPanel extends HTMLElement {
       if (low) {
         const badge = document.createElement("span"); badge.className = "low-badge"; badge.textContent = t.low;
         div.querySelector(".grow").append(badge);
+      }
+      if (pantryOn && item.opened && item.stock > 0) {
+        const o = document.createElement("span"); o.className = "sub"; o.style.display = "block"; o.textContent = `📂 ${t.opened}`;
+        div.querySelector(".grow").append(o);
       }
       if (pantryOn && item.days_left !== null && item.days_left !== undefined) {
         const first = (item.batches || [])[0];
@@ -520,10 +544,18 @@ class Scan2ListPanel extends HTMLElement {
           btn("mdi:plus", () => this._call("set_stock", { barcode: item.barcode, stock: item.stock + 1 }), t.increase),
         );
       }
-      if (pantryOn && item.stock > 0 && item.storage_effective !== "freezer") {
-        actions.append(btn("mdi:snowflake", () => this._call("set_storage", { barcode: item.barcode, storage: "freezer" }), t.frozen));
+      if (pantryOn && item.stock > 0) {
+        const extra = document.createElement("div"); extra.className = "stock-actions"; extra.hidden = true;
+        extra.style.cssText = "flex-basis:100%;justify-content:flex-end";
+        extra.append(btn(item.opened ? "mdi:package-variant-closed" : "mdi:package-variant", () => this._call("set_opened", { barcode: item.barcode, opened: !item.opened }), item.opened ? t.unmarkOpened : t.markOpened));
+        if (item.storage_effective === "freezer") extra.append(btn("mdi:water-outline", () => this._call("thaw", { barcode: item.barcode }), t.thaw));
+        else extra.append(btn("mdi:snowflake", () => this._call("set_storage", { barcode: item.barcode, storage: "freezer" }), t.frozen));
+        extra.append(btn("mdi:calendar-edit", () => this._askExpiry(item), t.mhd));
+        const moreBtn = btn("mdi:dots-horizontal", () => { extra.hidden = !extra.hidden; moreBtn.setAttribute("aria-expanded", String(!extra.hidden)); }, t.more);
+        moreBtn.setAttribute("aria-expanded", "false");
+        actions.append(moreBtn);
+        div.append(extra);
       }
-      if (pantryOn && item.stock > 0) actions.append(btn("mdi:calendar-edit", () => this._askExpiry(item), t.mhd));
       const edit = btn("mdi:pencil-outline", () => this._edit(item, defMin, pantryOn), t.editTitle); edit.className = "edit"; actions.append(edit); div.append(actions);
     });
   }

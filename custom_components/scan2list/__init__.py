@@ -160,6 +160,10 @@ SET_QUANTITY_SCHEMA = vol.Schema(
         vol.Optional("entry_id"): cv.string,
     }
 )
+SET_OPENED_SCHEMA = vol.Schema(
+    {vol.Required(ATTR_BARCODE): cv.string, vol.Optional("opened", default=True): cv.boolean}
+)
+THAW_SCHEMA = vol.Schema({vol.Required(ATTR_BARCODE): cv.string})
 UNDO_SCAN_SCHEMA = vol.Schema({vol.Required("id"): cv.string})
 SET_EXPIRY_SCHEMA = vol.Schema(
     {
@@ -541,6 +545,26 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         for proc in procs:
             proc.set_next_quantity(call.data["quantity"])
 
+    async def _set_opened(call: ServiceCall) -> None:
+        barcode = normalize(call.data[ATTR_BARCODE])
+        if not db.set_opened(barcode, call.data["opened"]):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_stock",
+                translation_placeholders={"barcode": barcode},
+            )
+        _db_changed()
+
+    async def _thaw(call: ServiceCall) -> None:
+        barcode = normalize(call.data[ATTR_BARCODE])
+        if not db.thaw(barcode):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_frozen",
+                translation_placeholders={"barcode": barcode},
+            )
+        _db_changed()
+
     async def _undo_scan(call: ServiceCall) -> None:
         rec = db.get_history(call.data["id"])
         procs = _loaded_processors(hass)
@@ -693,6 +717,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(
         DOMAIN, "set_quantity", _set_quantity, schema=SET_QUANTITY_SCHEMA
     )
+    hass.services.async_register(
+        DOMAIN, "set_opened", _set_opened, schema=SET_OPENED_SCHEMA
+    )
+    hass.services.async_register(DOMAIN, "thaw", _thaw, schema=THAW_SCHEMA)
     hass.services.async_register(
         DOMAIN, "undo_scan", _undo_scan, schema=UNDO_SCAN_SCHEMA
     )

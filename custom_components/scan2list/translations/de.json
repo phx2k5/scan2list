@@ -461,6 +461,30 @@
           "description": "Buchungs-ID aus dem Verlauf."
         }
       }
+    },
+    "set_opened": {
+      "name": "Angebrochen markieren",
+      "description": "Markiert die Packung als angebrochen, sie wird zuerst verbraucht.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC."
+        },
+        "opened": {
+          "name": "Angebrochen",
+          "description": "Ja oder Nein."
+        }
+      }
+    },
+    "thaw": {
+      "name": "Auftauen",
+      "description": "Nimmt ein Produkt aus dem Gefrierer, die Haltbarkeit zählt ab jetzt.",
+      "fields": {
+        "barcode": {
+          "name": "Barcode",
+          "description": "EAN/UPC."
+        }
+      }
     }
   },
   "exceptions": {
@@ -490,6 +514,9 @@
     },
     "cannot_cancel": {
       "message": "Diese Buchung wurde schon storniert oder existiert nicht mehr."
+    },
+    "not_frozen": {
+      "message": "Dieses Produkt ist nicht im Gefrierer."
     }
   }
 }
