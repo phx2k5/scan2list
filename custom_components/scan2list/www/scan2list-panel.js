@@ -177,8 +177,8 @@ class Scan2ListPanel extends HTMLElement {
         .s2l-head strong { font-size:20px; font-weight:650; letter-spacing:-.4px; }
         .s2l-head ha-menu-button { --mdc-icon-button-size:40px; }
         .s2l-head button { margin-left:auto; background:transparent; color:inherit; border:0; width:44px; height:44px; border-radius:12px; cursor:pointer; }
-        .s2l-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:5px; background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:16px; margin-bottom:16px; }
-        .s2l-nav button { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:5px; font:inherit; font-size:12px; font-weight:600; background:transparent; border:0; border-radius:11px; min-height:56px; padding:6px; color:var(--secondary-text-color); cursor:pointer; }
+        .s2l-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:5px; background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:16px; margin-bottom:16px; }
+        .s2l-nav button { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:5px; font:inherit; font-size:11.5px; font-weight:600; background:transparent; border:0; border-radius:11px; min-height:56px; padding:6px 2px; color:var(--secondary-text-color); cursor:pointer; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .s2l-nav button[aria-pressed=true] { color:var(--primary-color); background:var(--s2l-tint); }
         .s2l-nav ha-icon { --mdc-icon-size:23px; }
         .s2l section { min-width:0; }
